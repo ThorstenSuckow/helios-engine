@@ -13,63 +13,41 @@ export namespace helios::engine::rendering::common::components {
     /**
      * @brief Component that stores the resource handles needed for rendering.
      *
-     * @tparam TOwnerHandle Owning entity handle type.
+     * @tparam TSubmissionMode Submission mode type.
+     * @tparam TRenderHandles Render handles type.
      */
     template<typename TSubmissionMode, typename TRenderHandles>
+
     class RenderPrototypeComponent {
 
         using ShaderHandle = typename TRenderHandles::ShaderHandle;
         using MaterialHandle = typename TRenderHandles::MaterialHandle;
         using MeshHandle = typename TRenderHandles::MeshHandle;
         using TextureHandle = typename TRenderHandles::TextureHandle;
+        using InstanceBufferLayoutHandle = typename TRenderHandles::InstanceBufferLayoutHandle;
 
-        ShaderHandle shaderHandle_;
-        MaterialHandle materialHandle_;
-        MeshHandle meshHandle_;
-        TextureHandle textureHandle_;
+        ShaderHandle shaderHandle_{};
+        MaterialHandle materialHandle_{};
+        MeshHandle meshHandle_{};
+        TextureHandle textureHandle_{};
+        InstanceBufferLayoutHandle instanceBufferLayoutHandle_{};
 
         using ShaderEntity = ecs::entity::Entity<ecs::entity::EntityManager<ShaderHandle>>;
         using MaterialEntity = ecs::entity::Entity<ecs::entity::EntityManager<MaterialHandle>>;
         using MeshEntity = ecs::entity::Entity<ecs::entity::EntityManager<MeshHandle>>;
         using TextureEntity = ecs::entity::Entity<ecs::entity::EntityManager<TextureHandle>>;
+        using InstanceBufferLayoutEntity = ecs::entity::Entity<ecs::entity::EntityManager<InstanceBufferLayoutHandle>>;
 
     public:
-        /**
-         * @brief Constructs the component from explicit resource handles.
-         *
-         * @param shaderHandle Shader handle.
-         * @param materialHandle Material handle.
-         * @param meshHandle Mesh handle.
-         * @param textureHandle
-         */
+
         explicit RenderPrototypeComponent(
             const ShaderHandle shaderHandle,
             const MaterialHandle materialHandle,
-            const MeshHandle meshHandle,
-            const TextureHandle textureHandle = {}
+            const MeshHandle meshHandle
         )
             : shaderHandle_(shaderHandle),
               materialHandle_(materialHandle),
-              meshHandle_(meshHandle),
-              textureHandle_(textureHandle) {}
-
-        /**
-         * @brief Constructs the component from resource entities.
-         *
-         * @param shader Shader entity.
-         * @param material Material entity.
-         * @param mesh Mesh entity.
-         */
-        explicit RenderPrototypeComponent(
-            const ShaderEntity shader,
-            const MaterialEntity material,
-            const MeshEntity mesh,
-            const TextureEntity texture
-        )
-            : shaderHandle_(shader.handle()),
-              materialHandle_(material.handle()),
-              meshHandle_(mesh.handle()),
-              textureHandle_(texture.handle()) {}
+              meshHandle_(meshHandle) {}
 
         /**
          * @brief Returns the mesh handle.
@@ -108,6 +86,15 @@ export namespace helios::engine::rendering::common::components {
         }
 
         /**
+         * @brief Returns the instance layout handle.
+         *
+         * @return Instance layout resource handle.
+         */
+        [[nodiscard]] InstanceBufferLayoutHandle instanceBufferLayoutHandle() const noexcept {
+            return instanceBufferLayoutHandle_;
+        }
+
+        /**
          * @brief Sets the mesh handle.
          *
          * @param meshHandle Mesh resource handle.
@@ -141,6 +128,16 @@ export namespace helios::engine::rendering::common::components {
          */
         void setTextureHandle(const TextureHandle textureHandle) noexcept {
             textureHandle_ = textureHandle;
+        }
+
+
+        /**
+         * @brief Sets the instance layout handle.
+         *
+         * @param instanceLayoutHandle Instance layout resource handle.
+         */
+        void setInstanceBufferLayoutHandle(const InstanceBufferLayoutHandle instanceLayoutHandle) noexcept {
+            instanceBufferLayoutHandle_ = instanceLayoutHandle;
         }
 
     };

@@ -5,7 +5,7 @@
 module;
 
 
-#include <cstdint>
+#include <optional>
 
 
 export module helios.engine.rendering.vertexInput.AttributeBufferData;
@@ -20,17 +20,17 @@ import helios.ecs.common.types;
 export namespace helios::engine::rendering::vertexInput {
 
     struct AttributeBufferData {
-
-        using EntityHandleValue = helios::ecs::common::types::EntityHandleValue;
+        using VoidEntityHandle = helios::ecs::common::types::EntityHandle<>;
 
         mesh::types::MeshData* meshData = nullptr;
         types::VertexBufferLayout* vertexBufferLayout = nullptr;
         types::InstanceBufferLayout* instanceBufferLayout = nullptr;
         shader::types::ShaderAttributeMappings* shaderAttributeMappings = nullptr;
 
-        EntityHandleValue meshHandleValue;
-        EntityHandleValue shaderMappingHandleValue;
-        EntityHandleValue instanceBufferLayoutHandleValue;
+        VoidEntityHandle meshHandle{VoidEntityHandle{}};
+        VoidEntityHandle shaderMappingHandle{VoidEntityHandle{}};
+
+        std::optional<VoidEntityHandle> instanceBufferLayoutHandle{std::nullopt};
 
     };
 

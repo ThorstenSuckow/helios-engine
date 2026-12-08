@@ -14,11 +14,8 @@ module;
 
 export module helios.engine.rendering.mesh.components.VertexAttributeLayoutComponent;
 
-import helios.engine.rendering.mesh.types.VertexAttributeSemantics;
-import helios.engine.rendering.mesh.types.VertexAttributeLayout;
-import helios.engine.rendering.mesh.types.VertexAttribute;
+import helios.engine.rendering.vertexInput.types;
 
-using namespace helios::engine::rendering::mesh::types;
 export namespace helios::engine::rendering::mesh::components {
 
 
@@ -30,6 +27,9 @@ export namespace helios::engine::rendering::mesh::components {
      */
     template<typename TVertexInput>
     class VertexAttributeLayoutComponent {
+
+        using VertexAttributeSemantics = vertexInput::types::VertexAttributeSemantics;
+        using VertexAttributeLayout = vertexInput::types::VertexAttributeLayout;
 
         /**
          * @brief Number of semantic slots available in the layout table.

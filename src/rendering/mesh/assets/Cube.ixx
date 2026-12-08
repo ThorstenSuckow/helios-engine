@@ -9,6 +9,7 @@ module;
 
 export module helios.engine.rendering.mesh.assets:Cube;
 
+import helios.math;
 import helios.engine.rendering.common.types.Vertex;
 import helios.engine.rendering.mesh.types.PrimitiveType;
 import helios.engine.rendering.mesh.types.MeshData;
@@ -104,6 +105,16 @@ export namespace helios::engine::rendering::mesh::assets {
             };
 
         };
+
+        /**
+         * @brief Returns the local bounds of this mesh.
+         * @return local bounds as aabb
+         */
+        static helios::math::aabbf boundsData() {
+            return helios::math::aabbf{
+                -1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f
+            };
+        }
 
     };
 

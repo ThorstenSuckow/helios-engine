@@ -90,6 +90,9 @@ export namespace helios::engine::scene::systems {
         using RenderSceneCommand = RenderSceneCommand<TMemberHandle, TRenderHandles>;
         using RenderPrototypeComponent = RenderPrototypeComponent<TSubmissionMode, TRenderHandles>;
 
+        using InstanceBufferLayoutHandle = typename TRenderHandles::InstanceBufferLayoutHandle;
+
+
         using CommandBuffer = ecs::command::TypedCommandBuffer<
             RenderSceneCommand,
             RenderSceneMemberCommand,
@@ -143,6 +146,7 @@ export namespace helios::engine::scene::systems {
                         renderPrototype->textureHandle(),
                         renderPrototype->materialHandle(),
                         renderPrototype->shaderHandle(),
+                        renderPrototype->instanceBufferLayoutHandle(),
                         memberContext.worldMatrix
                     });
                 }
@@ -201,7 +205,8 @@ export namespace helios::engine::scene::systems {
                         renderPrototype->meshHandle() != renderBatchContext->meshHandle ||
                         renderPrototype->materialHandle() != renderBatchContext->materialHandle ||
                         renderPrototype->textureHandle() != renderBatchContext->textureHandle ||
-                        renderPrototype->shaderHandle() != renderBatchContext->shaderHandle) {
+                        renderPrototype->shaderHandle() != renderBatchContext->shaderHandle ||
+                        renderPrototype->instanceBufferLayoutHandle() != renderBatchContext->instanceBufferLayoutHandle) {
 
                             flushCurrentBatch();
 
@@ -212,7 +217,8 @@ export namespace helios::engine::scene::systems {
                                 renderPrototype->meshHandle(),
                                 renderPrototype->textureHandle(),
                                 renderPrototype->materialHandle(),
-                                renderPrototype->shaderHandle()
+                                renderPrototype->shaderHandle(),
+                                renderPrototype->instanceBufferLayoutHandle()
                             );
                         }
 

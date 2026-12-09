@@ -4,6 +4,8 @@
  */
 export module helios.engine.rendering.shader.types;
 
+export import :ShaderAttributeMappings;
+
 export import helios.engine.rendering.shader.types.uniforms;
 
 export import helios.engine.rendering.shader.types.UniformMapping;

@@ -14,6 +14,7 @@ import helios.ecs;
 import helios.core.common.traits;
 
 import helios.engine.rendering.common.types;
+import helios.engine.rendering.vertexInput;
 
 export namespace helios::engine::rendering {
 
@@ -25,6 +26,7 @@ export namespace helios::engine::rendering {
         using InstanceData = helios::engine::rendering::common::types::InstanceData;
         using RenderData = helios::engine::rendering::common::types::RenderData;
 
+        using AttributeBufferData = helios::engine::rendering::vertexInput::AttributeBufferData;
 
         class Concept {
 
@@ -49,8 +51,10 @@ export namespace helios::engine::rendering {
             virtual void beginMeshBatch(const RenderData& renderData) noexcept = 0;
             virtual void endMeshBatch() noexcept = 0;
 
-            virtual void renderBatch(std::span<const DrawData> drawData) noexcept = 0;
+            virtual void beginRenderBatch(const AttributeBufferData& attributeBufferData) noexcept = 0;
+            virtual void endRenderBatch() noexcept = 0;
 
+            virtual void renderBatch(std::span<const DrawData> drawData) noexcept = 0;
             virtual void renderBatch(std::span<const InstanceData> instanceData) noexcept = 0;
 
             virtual void configureWindowCreationHints() noexcept = 0;
@@ -113,10 +117,11 @@ export namespace helios::engine::rendering {
                 using TargetType = typename traits::template UnqualifiedArgumentType<0>;
                 concreteBackend_.beginMaterialBatch(renderData.get<TargetType>());
             }
+            
             void endMaterialBatch() noexcept override {
                 concreteBackend_.endMaterialBatch();
             }
-            
+
             void beginMeshBatch(const RenderData& renderData) noexcept override {
                 using traits = helios::core::common::traits::FunctionSignatureTraits<decltype(&TConcreteBackend::beginMeshBatch)>;
                 using TargetType = typename traits::template UnqualifiedArgumentType<0>;
@@ -125,7 +130,15 @@ export namespace helios::engine::rendering {
             void endMeshBatch() noexcept override {
                 concreteBackend_.endMeshBatch();
             }
+
+            void beginRenderBatch(const AttributeBufferData& attributeBufferData) noexcept override {
+                concreteBackend_.beginRenderBatch(attributeBufferData);
+            }
             
+            void endRenderBatch() noexcept override {
+                concreteBackend_.endRenderBatch();
+            }
+
             void renderBatch(std::span<const DrawData> drawData) noexcept override {
                 concreteBackend_.renderBatch(drawData);
             }
@@ -200,6 +213,13 @@ export namespace helios::engine::rendering {
             model_->endMeshBatch();
         }
 
+        void beginRenderBatch(const AttributeBufferData& attributeBufferData) noexcept {
+            model_->beginRenderBatch(attributeBufferData);
+        }
+        void endRenderBatch() noexcept {
+            model_->endRenderBatch();
+        }
+        
         void renderBatch(std::span<const DrawData> drawData) {
             model_->renderBatch(drawData);
         }

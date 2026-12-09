@@ -45,6 +45,9 @@ export namespace helios::engine::scene::types {
         /** @brief Shader resource handle used for draw submission. */
         typename TRenderHandles::ShaderHandle shaderHandle;
 
+        /** @brief Instance buffer layout resource handle used for draw submission. */
+        typename TRenderHandles::InstanceBufferLayoutHandle instanceBufferLayoutHandle;
+
         /** @brief World transform used for rendering the scene member. */
         helios::math::mat4f worldMatrix;
 

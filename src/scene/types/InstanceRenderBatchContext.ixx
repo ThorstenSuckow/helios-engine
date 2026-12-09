@@ -69,6 +69,11 @@ export namespace helios::engine::scene::types {
         typename TRenderHandles::ShaderHandle shaderHandle;
 
         /**
+         * @brief Shader resource handle used for draw submission.
+         */
+        typename TRenderHandles::InstanceBufferLayoutHandle instanceBufferLayoutHandle;
+
+        /**
          * @brief Scene member handles contained in this instance batch.
          */
         std::vector<TMemberHandle> memberHandles;
@@ -88,6 +93,7 @@ export namespace helios::engine::scene::types {
          * @param textureHdl Texture handle used for the batch.
          * @param materialHdl Material handle used for the batch.
          * @param shaderHdl Shader handle used for the batch.
+         * @param instanceLayoutHdl InstanceLayoutHandle used for the batch.
          */
         InstanceRenderBatchContext(
             const typename TRenderHandles::RenderTargetHandle renderTargetHdl,
@@ -96,14 +102,16 @@ export namespace helios::engine::scene::types {
             const typename TRenderHandles::MeshHandle meshHdl,
             const typename TRenderHandles::TextureHandle textureHdl,
             const typename TRenderHandles::MaterialHandle materialHdl,
-            const typename TRenderHandles::ShaderHandle shaderHdl
+            const typename TRenderHandles::ShaderHandle shaderHdl,
+            const typename TRenderHandles::InstanceBufferLayoutHandle instanceBufferLayoutHdl
         ) : renderTargetHandle(renderTargetHdl),
             viewportHandle(viewportHdl),
             sceneHandle(sceneHdl),
             meshHandle(meshHdl),
             textureHandle(textureHdl),
             materialHandle(materialHdl),
-            shaderHandle(shaderHdl) {
+            shaderHandle(shaderHdl),
+            instanceBufferLayoutHandle(instanceBufferLayoutHdl) {
             memberHandles.reserve(DEFAULT_INSTANCE_DATA_CAPACITY);
             instanceData.reserve(DEFAULT_INSTANCE_DATA_CAPACITY);
         }

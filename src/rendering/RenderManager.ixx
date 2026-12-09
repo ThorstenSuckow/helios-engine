@@ -18,6 +18,12 @@ import helios.engine.rendering.RenderBackend;
 
 import helios.engine.scene.components;
 
+import helios.engine.rendering.shader.components;
+import helios.engine.rendering.mesh.components;
+import helios.engine.rendering.vertexInput.types;
+import helios.engine.rendering.vertexInput.components;
+import helios.engine.rendering.vertexInput.AttributeBufferData;
+
 import helios.engine.rendering.common.commands;
 import helios.engine.rendering.common.types;
 import helios.engine.scene.types;
@@ -62,8 +68,18 @@ export namespace helios::engine::rendering {
         using TextureHandle = TRenderHandles::TextureHandle;
         using MaterialHandle = TRenderHandles::MaterialHandle;
         using ShaderHandle = TRenderHandles::ShaderHandle;
+        using ShaderMappingHandle = TRenderHandles::ShaderMappingHandle;
         using MeshHandle = TRenderHandles::MeshHandle;
+        using InstanceBufferLayoutHandle = TRenderHandles::InstanceBufferLayoutHandle;
 
+        using ShaderMappingBindingComponent = engine::rendering::shader::components::ShaderMappingBindingComponent<ShaderMappingHandle>;
+        using ShaderAttributeMappingsComponent = engine::rendering::shader::components::ShaderAttributeMappingsComponent;
+        using VertexBufferLayoutComponent = engine::rendering::vertexInput::components::VertexBufferLayoutComponent;
+        using InstanceBufferLayoutComponent = engine::rendering::vertexInput::components::InstanceBufferLayoutComponent;
+        using MeshDataComponent = engine::rendering::mesh::components::MeshDataComponent;
+
+        using AttributeBufferData = engine::rendering::vertexInput::AttributeBufferData;
+        using MeshData = engine::rendering::mesh::types::MeshData;
 
         /**
          * @brief Converts an entity handle to a batch index.
@@ -128,16 +144,12 @@ export namespace helios::engine::rendering {
             return batch;
         }
 
-
-        /**
-         * @brief Lowest-level batch collecting draw contexts for one mesh.
-         */
-        struct MeshBatch {
+        struct DrawOrInstanceBatch {
             bool isActive{false};
-            MeshHandle handle;
+            InstanceBufferLayoutHandle handle;
             std::vector<DrawData> drawData;
             std::vector<InstanceData> instanceData;
-            MeshBatch() {
+            DrawOrInstanceBatch() {
                 drawData.reserve(GAMEOBJECT_INITIAL_STORAGE_CAPACITY);
                 instanceData.reserve(DEFAULT_INSTANCE_DATA_CAPACITY);
             }
@@ -145,6 +157,24 @@ export namespace helios::engine::rendering {
                 isActive = false;
                 drawData.clear();
                 instanceData.clear();
+            }
+        };
+
+
+        /**
+         * @brief Lowest-level batch collecting draw contexts for one mesh.
+         */
+        struct MeshBatch {
+            bool isActive{false};
+            MeshHandle handle;
+            std::vector<DrawOrInstanceBatch> batches;
+            std::vector<std::size_t> activeBatchIndices;
+            MeshBatch() = default;
+            [[nodiscard]] DrawOrInstanceBatch& getOrAdd(InstanceBufferLayoutHandle hnd) {
+                return addToBatch(hnd, batches, activeBatchIndices);
+            }
+            void clear() {
+                clearActive(this, activeBatchIndices, batches);
             }
         };
 
@@ -251,6 +281,93 @@ export namespace helios::engine::rendering {
         std::vector<EntityId> activeRenderTargetIndices_;
 
 
+         [[nodiscard]] std::optional<AttributeBufferData> resolveAttributeBufferData(
+           const ShaderHandle shaderHandle,
+           const MeshHandle meshHandle,
+           const InstanceBufferLayoutHandle instanceLayoutHandle,
+           ecs::entity::EntityManager<ShaderHandle>& shaderEntityManager,
+           ecs::entity::EntityManager<MeshHandle>& meshEntityManager,
+           ecs::entity::EntityManager<ShaderMappingHandle>& shaderMappingEntityManager,
+           ecs::entity::EntityManager<InstanceBufferLayoutHandle>& instanceBufferLayoutEntityManager) noexcept {
+
+
+            AttributeBufferData attributeBufferData{};
+
+            auto shaderEntity = shaderEntityManager.entity(shaderHandle);
+            auto meshEntity = meshEntityManager.entity(meshHandle);
+            auto instanceBufferLayoutEntity = instanceBufferLayoutEntityManager.entity(instanceLayoutHandle);
+
+            if (!shaderEntity || !meshEntity) {
+                logger_.error("ShaderEntity and MeshEntity and InstanceBufferLayoutEntity expected, but not found");
+                assert(false && "ShaderEntity or MeshEntity or InstanceBufferLayoutEntity not found");
+                return std::nullopt;
+            }
+
+             auto *meshDataComponent = meshEntity->template get<MeshDataComponent>();
+             if (!meshDataComponent) {
+                 logger_.error("MeshDataComponent expected, but not found");
+                 assert(false && "MeshDataComponent not found");
+                 return std::nullopt;
+             }
+             attributeBufferData.meshData = &meshEntity->template get<MeshDataComponent>()->meshData;
+             attributeBufferData.meshHandle =  meshEntity->handle().toVoid();
+
+             auto* shaderMappingBinding = shaderEntity->template get<ShaderMappingBindingComponent>();
+             if (!shaderMappingBinding) {
+                 logger_.error("ShaderMappingBinding expected, but not found");
+                 assert(false && "ShaderMappingBinding not found");
+                 return std::nullopt;
+             }
+
+            // read out the shaderMappingBinding and assign the raw value of the
+            // handle to the meshData. Check if shader and mesh mapping are compatible
+            auto* meshShaderMappingBinding = meshEntity->template get<ShaderMappingBindingComponent>();
+            if (!meshShaderMappingBinding) {
+                logger_.error("ShaderMappingBinding expected, but not found");
+                assert(false && "ShaderMappingBinding not found");
+                return std::nullopt;
+            }
+
+             if (shaderMappingBinding->targetHandle() != meshShaderMappingBinding->targetHandle()) {
+                 logger_.error("ShaderMappingBinding mismatch between shader and mesh");
+                 assert(false && "ShaderMappingBinding mismatch between shader and mesh");
+                 return std::nullopt;
+             }
+
+            auto shaderMappingsEntity = shaderMappingEntityManager.entity(meshShaderMappingBinding->targetHandle());
+            auto* shaderAttributeMappingsComponent = shaderMappingsEntity->template get<ShaderAttributeMappingsComponent>();
+            if (!shaderAttributeMappingsComponent) {
+                logger_.error("ShaderAttributeMappingsComponent expected, but not found");
+                assert(false && "ShaderAttributeMappingsComponent not found");
+                return std::nullopt;
+            }
+            attributeBufferData.shaderAttributeMappings = &shaderAttributeMappingsComponent->shaderAttributeMappings;
+            attributeBufferData.shaderMappingHandle = meshShaderMappingBinding->targetHandle().toVoid();
+
+            auto* vertexBufferLayoutComponent = meshEntity->template get<VertexBufferLayoutComponent>();
+            if (!vertexBufferLayoutComponent) {
+                logger_.error("VertexBufferLayoutComponent expected, but not found");
+                assert(false && "VertexBufferLayoutComponent not found");
+                return std::nullopt;
+            }
+            attributeBufferData.vertexBufferLayout = &vertexBufferLayoutComponent->vertexBufferLayout;
+
+            if (instanceBufferLayoutEntity) {
+                auto* instanceBufferLayoutComponent = instanceBufferLayoutEntity->template get<InstanceBufferLayoutComponent>();
+                if (!instanceBufferLayoutComponent) {
+                    logger_.error("InstanceBufferLayoutComponent expected, but not found");
+                    assert(false && "InstanceBufferLayoutComponent not found");
+                    return std::nullopt;
+                }
+                attributeBufferData.instanceBufferLayout = &instanceBufferLayoutComponent->instanceBufferLayout;
+                attributeBufferData.instanceBufferLayoutHandle = instanceLayoutHandle.toVoid();
+            }
+
+
+            return attributeBufferData;
+        }
+
+
         /**
          * @brief Ensures that the render-target and viewport batch nodes exist and are active.
          *
@@ -291,15 +408,16 @@ export namespace helios::engine::rendering {
          * @return Reference to the resolved mesh batch.
          */
         template<typename TContextType>
-        auto& meshBatchFor(TContextType& renderContext) noexcept {
+        auto& drawBatchFor(TContextType& renderContext) noexcept {
 
             auto& viewportBatch = ensureViewportBatch(renderContext.renderTargetHandle, renderContext.viewportHandle);
             auto& shaderBatch = viewportBatch.getOrAdd(renderContext.shaderHandle);
             auto& textureBatch = shaderBatch.getOrAdd(renderContext.textureHandle);
             auto& materialBatch = textureBatch.getOrAdd(renderContext.materialHandle);
             auto& meshBatch = materialBatch.getOrAdd(renderContext.meshHandle);
+            auto& drawBatch = meshBatch.getOrAdd(renderContext.instanceBufferLayoutHandle);
 
-            return meshBatch;
+            return drawBatch;
         }
 
     public:
@@ -309,8 +427,15 @@ export namespace helios::engine::rendering {
         /**
          * @brief Flushes all active render-target batches to the backend.
          */
-        bool execute(ecs::common::container::EcsDataContainer& ecsDataContainer,
-            RenderDataResolver& renderDataResolver, RenderBackend& renderBackend) noexcept {
+        bool execute(
+            ecs::common::container::EcsDataContainer& ecsDataContainer,
+            RenderDataResolver& renderDataResolver,
+            RenderBackend& renderBackend,
+            ecs::entity::EntityManager<MeshHandle>& meshEntityManager,
+            ecs::entity::EntityManager<ShaderHandle>& shaderEntityManager,
+            ecs::entity::EntityManager<ShaderMappingHandle>& shaderMappingEntityManager,
+            ecs::entity::EntityManager<InstanceBufferLayoutHandle>& instanceBufferLayoutEntityManager
+        ) noexcept {
 
 
             for (auto renderTargetIdx : activeRenderTargetIndices_) {
@@ -338,8 +463,10 @@ export namespace helios::engine::rendering {
                     for (auto shaderIdx : viewportBatch.activeBatchIndices ) {
                         auto& shaderBatch = viewportBatch.batches[shaderIdx];
 
-                        if (auto renderData = renderDataResolver.resolveShaderData(ecsDataContainer, shaderBatch.handle.value())) {
-                            renderBackend.beginShaderBatch(*renderData);
+                        auto shaderData = renderDataResolver.resolveShaderData(ecsDataContainer, shaderBatch.handle.value());
+
+                        if (shaderData) {
+                            renderBackend.beginShaderBatch(*shaderData);
                         } else {
                             logger_.error("Failed to resolve shader data for batch");
                             assert(false && "Failed to resolve shader data for batch");
@@ -353,8 +480,8 @@ export namespace helios::engine::rendering {
                             // consider invalid (intentionally missing) textures
                             if (validTextureBatch) {
 
-                                if (auto renderData = renderDataResolver.resolveTextureData(ecsDataContainer, textureBatch.handle.value())) {
-                                    renderBackend.beginTextureBatch(*renderData);
+                                if (auto textureData = renderDataResolver.resolveTextureData(ecsDataContainer, textureBatch.handle.value())) {
+                                    renderBackend.beginTextureBatch(*textureData);
                                 } else {
                                     logger_.error("Failed to resolve texture data for batch");
                                     assert(false && "Failed to resolve texture data for batch");
@@ -366,8 +493,8 @@ export namespace helios::engine::rendering {
                             for (auto materialIdx : textureBatch.activeBatchIndices) {
                                 auto& materialBatch = textureBatch.batches[materialIdx];
 
-                                if (auto renderData = renderDataResolver.resolveMaterialData(ecsDataContainer, materialBatch.handle.value())) {
-                                    renderBackend.beginMaterialBatch(*renderData);
+                                if (auto materialData = renderDataResolver.resolveMaterialData(ecsDataContainer, materialBatch.handle.value())) {
+                                    renderBackend.beginMaterialBatch(*materialData);
                                 } else {
                                     logger_.error("Failed to resolve material data for batch");
                                     assert(false && "Failed to resolve material data for batch");
@@ -377,17 +504,50 @@ export namespace helios::engine::rendering {
                                 for (auto meshIdx : materialBatch.activeBatchIndices) {
                                     auto& meshBatch = materialBatch.batches[meshIdx];
 
-                                    if (auto renderData = renderDataResolver.resolveMeshData(ecsDataContainer, meshBatch.handle.value())) {
-                                        renderBackend.beginMeshBatch(*renderData);
+                                    auto openglMeshData = renderDataResolver.resolveMeshData(ecsDataContainer, meshBatch.handle.value());
+
+                                    if (openglMeshData) {
+                                        renderBackend.beginMeshBatch(*openglMeshData);
                                     } else {
                                         logger_.error("Failed to resolve mesh data for batch");
                                         assert(false && "Failed to resolve mesh data for batch");
                                         continue;
                                     }
 
+                                    for (auto drawOrInstanceBatchIdx : meshBatch.activeBatchIndices) {
+                                        auto& drawOrInstanceBatch = meshBatch.batches[drawOrInstanceBatchIdx];
 
-                                    renderBackend.renderBatch(meshBatch.drawData);
-                                    renderBackend.renderBatch(meshBatch.instanceData);
+                                        auto attributeBufferData = resolveAttributeBufferData(
+                                            shaderBatch.handle,
+                                            meshBatch.handle,
+                                            drawOrInstanceBatch.handle,
+                                            shaderEntityManager,
+                                            meshEntityManager,
+                                            shaderMappingEntityManager,
+                                            instanceBufferLayoutEntityManager
+                                        );
+
+
+
+                                        if (!attributeBufferData) {
+                                            logger_.error("Failed to resolve attribute buffer data for batch");
+                                            assert(false && "Failed to resolve attribute buffer data for batch");
+                                            continue;
+                                        }
+
+                                        renderBackend.beginRenderBatch(*attributeBufferData);
+
+                                        if (drawOrInstanceBatch.handle.isValid()) {
+                                            // renderInstanced() ?
+                                            renderBackend.renderBatch(drawOrInstanceBatch.instanceData);
+                                        } else {
+                                            // renderDrawCalls() ?
+                                            renderBackend.renderBatch(drawOrInstanceBatch.drawData);
+                                        }
+
+                                        renderBackend.endRenderBatch();
+
+                                    }
 
                                     renderBackend.endMeshBatch();
                                 } // materialBatch
@@ -455,11 +615,13 @@ export namespace helios::engine::rendering {
 
             auto renderContext = std::move(renderCommand.sceneMemberRenderContext);
 
-            auto& meshBatch = meshBatchFor(renderContext);
+            auto& drawBatch = drawBatchFor(renderContext);
 
-            meshBatch.drawData.push_back({
+            drawBatch.drawData.push_back({
                 renderContext.worldMatrix
             });
+
+            std::size_t i = drawBatch.drawData.size();
 
             return true;
         }
@@ -478,13 +640,13 @@ export namespace helios::engine::rendering {
 
             auto renderContext = std::move(renderCommand.instanceRenderBatchContext);
 
-            auto& meshBatch = meshBatchFor(renderContext);
+            auto& drawBatch = drawBatchFor(renderContext);
 
-            if (meshBatch.instanceData.empty()) {
-                meshBatch.instanceData = std::move(renderContext.instanceData);
+            if (drawBatch.instanceData.empty()) {
+                drawBatch.instanceData = std::move(renderContext.instanceData);
             } else {
-                meshBatch.instanceData.reserve(meshBatch.instanceData.size() + renderContext.instanceData.size());
-                std::ranges::move(renderContext.instanceData, std::back_inserter(meshBatch.instanceData));
+                drawBatch.instanceData.reserve(drawBatch.instanceData.size() + renderContext.instanceData.size());
+                std::ranges::move(renderContext.instanceData, std::back_inserter(drawBatch.instanceData));
             }
 
             return true;

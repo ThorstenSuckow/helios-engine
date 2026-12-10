@@ -4,11 +4,13 @@
  */
 module;
 
+#include <vector>
 
 export module helios.engine.scene.types.SceneMemberRenderContext;
 
 import helios.math.types;
 
+import helios.engine.rendering.common.types.DrawData;
 
 export namespace helios::engine::scene::types {
 
@@ -48,8 +50,10 @@ export namespace helios::engine::scene::types {
         /** @brief Instance buffer layout resource handle used for draw submission. */
         typename TRenderHandles::InstanceBufferLayoutHandle instanceBufferLayoutHandle;
 
-        /** @brief World transform used for rendering the scene member. */
-        helios::math::mat4f worldMatrix;
+        /**
+         * @brief Render payload (for example model matrices) for draw submission.
+         */
+        engine::rendering::common::types::DrawData drawData;
 
     };
 

@@ -16,7 +16,7 @@ export namespace helios::engine::rendering::common::components {
      * @tparam TSubmissionMode Submission mode type.
      * @tparam TRenderHandles Render handles type.
      */
-    template<typename TSubmissionMode, typename TRenderHandles>
+    template<typename TRenderHandles>
 
     class RenderPrototypeComponent {
 

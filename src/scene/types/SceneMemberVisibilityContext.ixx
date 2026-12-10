@@ -9,12 +9,14 @@ export module helios.engine.scene.types.SceneMemberVisibilityContext;
 
 import helios.math.types;
 
+import helios.engine.rendering.common.types.DrawData;
+
 export namespace helios::engine::scene::types {
 
     /**
      * @brief Immutable render context for one scene member in one viewport.
      */
-    template<typename TMemberHandle, typename TSubmissionMode, typename TRenderHandles>
+    template<typename TMemberHandle, typename TRenderHandles>
     struct SceneMemberVisibilityContext {
 
         TMemberHandle memberHandle;
@@ -25,9 +27,7 @@ export namespace helios::engine::scene::types {
 
         typename TRenderHandles::SceneHandle sceneHandle;
 
-        helios::math::mat4f worldMatrix;
-
-        float normalizedAge = 0.0f;
+        engine::rendering::common::types::DrawData drawData;
 
     };
 

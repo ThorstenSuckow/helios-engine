@@ -94,17 +94,17 @@ export namespace helios::engine::rendering::vertexInput::types {
                     .offset = offsetof(Vertex, texCoords)
                 }
                 );
-            } else if constexpr (std::same_as<TVertex, common::types::InstanceData>) {
+            } else if constexpr (std::same_as<TVertex, common::types::DrawData>) {
                 return VertexBufferLayout(
                     VertexInputRate::PerInstance,
-                    sizeof(common::types::InstanceData),
+                    sizeof(common::types::DrawData),
                     VertexAttributeLayout{
                     .attribute = {VertexAttributeSemantics::InstancedModelMatrix, VertexAttributeType::Mat4f},
-                    .offset = offsetof(common::types::InstanceData, modelMatrix)
+                    .offset = offsetof(common::types::DrawData, modelMatrix)
                 },
                     VertexAttributeLayout{
                     .attribute = {VertexAttributeSemantics::InstancedNormalizedAge, VertexAttributeType::Float},
-                    .offset = offsetof(common::types::InstanceData, normalizedAge)
+                    .offset = offsetof(common::types::DrawData, normalizedAge)
                 }
                 );
             } else {

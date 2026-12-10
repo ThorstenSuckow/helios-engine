@@ -76,13 +76,11 @@ export namespace helios::engine::scene::systems {
      */
     template<
         typename TMemberHandle,
-        typename TSubmissionMode,
         typename TCullingStrategy,
         typename TRenderHandles
     >
     requires IsFrustumCullerLike<TCullingStrategy, typename TCullingStrategy::MemberHandle_type> &&
-             std::same_as<typename TCullingStrategy::MemberHandle_type, TMemberHandle> &&
-            (std::same_as<TSubmissionMode, Instanced> || std::same_as<TSubmissionMode, NonInstanced>)
+             std::same_as<typename TCullingStrategy::MemberHandle_type, TMemberHandle>
     class SceneMemberVisibilitySystem {
 
         using EntityWorld = ecs::entity::EntityWorld;
@@ -96,8 +94,8 @@ export namespace helios::engine::scene::systems {
         template<typename ... TWrites>
         using Write = ecs::entity::WriteSet<TWrites...>;
 
-        using SceneMemberVisibilityRegistry = SceneMemberVisibilityRegistry<TMemberHandle, TSubmissionMode, TRenderHandles>;
-        using SceneMemberVisibilityContext = SceneMemberVisibilityContext<TMemberHandle, TSubmissionMode, TRenderHandles>;
+        using SceneMemberVisibilityRegistry = SceneMemberVisibilityRegistry<TMemberHandle, TRenderHandles>;
+        using SceneMemberVisibilityContext = SceneMemberVisibilityContext<TMemberHandle, TRenderHandles>;
 
         using SceneHandle = typename TRenderHandles::SceneHandle;
         using CameraHandle = typename TRenderHandles::CameraHandle;
@@ -129,7 +127,7 @@ export namespace helios::engine::scene::systems {
         using MemberQuery = Query<
             TMemberHandle,
             Read<SceneMemberComponent<TRenderHandles>,
-                RenderPrototypeComponent<TSubmissionMode, TRenderHandles>,
+                RenderPrototypeComponent<TRenderHandles>,
                 TransformComponent<World>,
                 BoundsComponent<World>
             >,
@@ -181,7 +179,7 @@ export namespace helios::engine::scene::systems {
                     renderTargetBindingComponent.targetHandle(),
                     viewportHandle,
                     sceneHandle,
-                    transformWorld->value()
+                   { transformWorld->value()}
                 };
 
 

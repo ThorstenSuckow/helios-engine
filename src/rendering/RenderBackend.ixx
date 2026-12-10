@@ -23,7 +23,6 @@ export namespace helios::engine::rendering {
         using EntityHandleValue = helios::ecs::common::types::EntityHandleValue;
         using EcsDataContainer = helios::ecs::common::container::EcsDataContainer;
         using DrawData = helios::engine::rendering::common::types::DrawData;
-        using InstanceData = helios::engine::rendering::common::types::InstanceData;
         using RenderData = helios::engine::rendering::common::types::RenderData;
 
         using AttributeBufferData = helios::engine::rendering::vertexInput::AttributeBufferData;
@@ -54,8 +53,7 @@ export namespace helios::engine::rendering {
             virtual void beginRenderBatch(const AttributeBufferData& attributeBufferData) noexcept = 0;
             virtual void endRenderBatch() noexcept = 0;
 
-            virtual void renderBatch(std::span<const DrawData> drawData) noexcept = 0;
-            virtual void renderBatch(std::span<const InstanceData> instanceData) noexcept = 0;
+            virtual void renderData(std::span<const DrawData> drawData) noexcept = 0;
 
             virtual void configureWindowCreationHints() noexcept = 0;
 
@@ -139,12 +137,8 @@ export namespace helios::engine::rendering {
                 concreteBackend_.endRenderBatch();
             }
 
-            void renderBatch(std::span<const DrawData> drawData) noexcept override {
-                concreteBackend_.renderBatch(drawData);
-            }
-
-            void renderBatch(std::span<const InstanceData> instanceData) noexcept override {
-                concreteBackend_.renderBatch(instanceData);
+            void renderData(std::span<const DrawData> instanceData) noexcept override {
+                concreteBackend_.renderData(instanceData);
             }
 
             void configureWindowCreationHints() noexcept override {
@@ -220,12 +214,8 @@ export namespace helios::engine::rendering {
             model_->endRenderBatch();
         }
         
-        void renderBatch(std::span<const DrawData> drawData) {
-            model_->renderBatch(drawData);
-        }
-
-        void renderBatch(std::span<const InstanceData> instanceData) {
-            model_->renderBatch(instanceData);
+        void renderData(std::span<const DrawData> drawData) {
+            model_->renderData(drawData);
         }
 
         [[nodiscard]] bool finalizeSetup() noexcept {

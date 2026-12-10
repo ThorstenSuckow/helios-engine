@@ -4,7 +4,7 @@
  */
 module;
 
-
+#include <memory>
 
 export module helios.engine.rendering.common.commands.RenderSceneMemberCommand;
 
@@ -24,7 +24,10 @@ export namespace helios::engine::rendering::common::commands {
     struct RenderSceneMemberCommand {
 
         /** @brief Render context for the submitted scene member. */
-        const SceneMemberRenderContext<THandle, TRenderHandles> sceneMemberRenderContext;
+        SceneMemberRenderContext<THandle, TRenderHandles> sceneMemberRenderContext;
+
+        explicit RenderSceneMemberCommand(SceneMemberRenderContext<THandle, TRenderHandles> context)
+            : sceneMemberRenderContext(std::move(context)) {}
 
     };
 

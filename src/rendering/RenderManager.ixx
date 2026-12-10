@@ -144,19 +144,16 @@ export namespace helios::engine::rendering {
             return batch;
         }
 
-        struct DrawOrInstanceBatch {
+        struct DrawBatch {
             bool isActive{false};
             InstanceBufferLayoutHandle handle;
             std::vector<DrawData> drawData;
-            std::vector<InstanceData> instanceData;
-            DrawOrInstanceBatch() {
-                drawData.reserve(GAMEOBJECT_INITIAL_STORAGE_CAPACITY);
-                instanceData.reserve(DEFAULT_INSTANCE_DATA_CAPACITY);
+            DrawBatch() {
+                drawData.reserve(DEFAULT_INSTANCE_DATA_CAPACITY);
             }
             void clear() {
                 isActive = false;
                 drawData.clear();
-                instanceData.clear();
             }
         };
 
@@ -167,10 +164,10 @@ export namespace helios::engine::rendering {
         struct MeshBatch {
             bool isActive{false};
             MeshHandle handle;
-            std::vector<DrawOrInstanceBatch> batches;
+            std::vector<DrawBatch> batches;
             std::vector<std::size_t> activeBatchIndices;
             MeshBatch() = default;
-            [[nodiscard]] DrawOrInstanceBatch& getOrAdd(InstanceBufferLayoutHandle hnd) {
+            [[nodiscard]] DrawBatch& getOrAdd(InstanceBufferLayoutHandle hnd) {
                 return addToBatch(hnd, batches, activeBatchIndices);
             }
             void clear() {
@@ -335,6 +332,11 @@ export namespace helios::engine::rendering {
              }
 
             auto shaderMappingsEntity = shaderMappingEntityManager.entity(meshShaderMappingBinding->targetHandle());
+            if (!shaderMappingsEntity) {
+                logger_.error("ShaderMapping entity expected, but not found");
+                assert(false && "ShaderMapping entity not found");
+                return std::nullopt;
+            }
             auto* shaderAttributeMappingsComponent = shaderMappingsEntity->template get<ShaderAttributeMappingsComponent>();
             if (!shaderAttributeMappingsComponent) {
                 logger_.error("ShaderAttributeMappingsComponent expected, but not found");
@@ -536,15 +538,7 @@ export namespace helios::engine::rendering {
                                         }
 
                                         renderBackend.beginRenderBatch(*attributeBufferData);
-
-                                        if (drawOrInstanceBatch.handle.isValid()) {
-                                            // renderInstanced() ?
-                                            renderBackend.renderBatch(drawOrInstanceBatch.instanceData);
-                                        } else {
-                                            // renderDrawCalls() ?
-                                            renderBackend.renderBatch(drawOrInstanceBatch.drawData);
-                                        }
-
+                                        renderBackend.renderData(drawOrInstanceBatch.drawData);
                                         renderBackend.endRenderBatch();
 
                                     }
@@ -613,41 +607,13 @@ export namespace helios::engine::rendering {
         template<typename TMemberHandle>
         bool submit(RenderSceneMemberCommand<TMemberHandle, TRenderHandles>&& renderCommand) noexcept {
 
-            auto renderContext = std::move(renderCommand.sceneMemberRenderContext);
+            auto& renderContext = std::move(renderCommand.sceneMemberRenderContext);
 
             auto& drawBatch = drawBatchFor(renderContext);
 
-            drawBatch.drawData.push_back({
-                renderContext.worldMatrix
-            });
-
-            std::size_t i = drawBatch.drawData.size();
-
-            return true;
-        }
-
-        /**
-         * @brief Queues an instanced draw batch into the hierarchical batch structure.
-         *
-         * @details Activates missing nodes for render target, viewport, shader, material, and mesh,
-         * then appends or moves instance payload into the mesh batch for later rendering in `flush(...)`.
-         *
-         * @param renderCommand Command containing instance batch context.
-         * @return `true` if the command was accepted.
-         */
-        template<typename TMemberHandle>
-        bool submit(RenderInstanceBatchCommand<TMemberHandle, TRenderHandles>&& renderCommand) noexcept {
-
-            auto renderContext = std::move(renderCommand.instanceRenderBatchContext);
-
-            auto& drawBatch = drawBatchFor(renderContext);
-
-            if (drawBatch.instanceData.empty()) {
-                drawBatch.instanceData = std::move(renderContext.instanceData);
-            } else {
-                drawBatch.instanceData.reserve(drawBatch.instanceData.size() + renderContext.instanceData.size());
-                std::ranges::move(renderContext.instanceData, std::back_inserter(drawBatch.instanceData));
-            }
+            drawBatch.drawData.emplace_back(
+                std::move(renderContext.drawData)
+            );
 
             return true;
         }
@@ -662,7 +628,6 @@ export namespace helios::engine::rendering {
 
             (commandHandlerRegistry.template handleCommands<
                 RenderSceneMemberCommand<TMemberHandles, TRenderHandles>,
-                RenderInstanceBatchCommand<TMemberHandles, TRenderHandles>,
                 RenderSceneCommand<TMemberHandles, TRenderHandles>
             >(*this), ...);
 

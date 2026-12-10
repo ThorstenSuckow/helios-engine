@@ -71,32 +71,26 @@ export namespace helios::engine::scene::systems {
      * non-instanced submission paths.
      *
      * @tparam TMemberHandle Scene member handle type.
-     * @tparam TSubmissionMode Submission mode (`Instanced` oder `NonInstanced`).
      */
     template<
         typename TMemberHandle,
-        typename TSubmissionMode,
         typename TRenderHandles
     >
-    requires (std::is_same_v<TSubmissionMode, Instanced> || std::is_same_v<TSubmissionMode, NonInstanced>)
     class SceneRenderSystem {
 
-        using SceneMemberVisibilityRegistry = SceneMemberVisibilityRegistry<TMemberHandle, TSubmissionMode, TRenderHandles>;
-        using SceneMemberVisibilityContext = SceneMemberVisibilityContext<TMemberHandle, TSubmissionMode, TRenderHandles>;
+        using SceneMemberVisibilityRegistry = SceneMemberVisibilityRegistry<TMemberHandle,  TRenderHandles>;
+        using SceneMemberVisibilityContext = SceneMemberVisibilityContext<TMemberHandle, TRenderHandles>;
         using RenderSceneMemberCommand = RenderSceneMemberCommand<TMemberHandle, TRenderHandles>;
         using SceneMemberRenderContext = SceneMemberRenderContext<TMemberHandle, TRenderHandles>;
-        using RenderInstanceBatchCommand = RenderInstanceBatchCommand<TMemberHandle, TRenderHandles>;
-        using RenderInstanceBatchContext = InstanceRenderBatchContext<TMemberHandle, TRenderHandles>;
         using RenderSceneCommand = RenderSceneCommand<TMemberHandle, TRenderHandles>;
-        using RenderPrototypeComponent = RenderPrototypeComponent<TSubmissionMode, TRenderHandles>;
+        using RenderPrototypeComponent = RenderPrototypeComponent<TRenderHandles>;
 
         using InstanceBufferLayoutHandle = typename TRenderHandles::InstanceBufferLayoutHandle;
 
 
         using CommandBuffer = ecs::command::TypedCommandBuffer<
             RenderSceneCommand,
-            RenderSceneMemberCommand,
-            RenderInstanceBatchCommand
+            RenderSceneMemberCommand
         >;
 
         using Query = ecs::entity::query::Query<
@@ -111,18 +105,17 @@ export namespace helios::engine::scene::systems {
 
 
         /**
-         * @brief Dispatches non-instanced member render commands.
+         * @brief Dispatches render commands.
          *
-         * Iterates visible non-instanced member contexts and emits one
-         * `RenderSceneMemberCommand` per member.
+         * Iterates visible non-instanced member contexts and emits one `RenderSceneMemberCommand` per member.
          *
          * @param visibilityContexts Visible non-instanced members grouped by viewport.
          * @param cmdBuffer Command buffer receiving render commands.
          */
-        void dispatchNonInstancedRenderCommands(
+        void dispatchRenderCommands(
             Query& query,
             std::span<const std::vector<SceneMemberVisibilityContext>> visibilityContexts,
-            CommandBuffer& cmdBuffer) requires std::is_same_v<TSubmissionMode, NonInstanced>  {
+            CommandBuffer& cmdBuffer)   {
 
 
             for (const auto& viewportContexts : visibilityContexts) {
@@ -147,91 +140,10 @@ export namespace helios::engine::scene::systems {
                         renderPrototype->materialHandle(),
                         renderPrototype->shaderHandle(),
                         renderPrototype->instanceBufferLayoutHandle(),
-                        memberContext.worldMatrix
+                        std::move(memberContext.drawData)
                     });
                 }
             }
-        }
-
-
-        /**
-         * @brief Dispatches instanced member render commands in batches.
-         *
-         * Builds `InstanceRenderBatchContext` groups with matching render state
-         * and emits `RenderInstanceBatchCommand` whenever a batch boundary is hit.
-         *
-         * @param visibilityContexts Visible instanced members grouped by viewport.
-         * @param cmdBuffer Command buffer receiving render commands.
-         */
-        void dispatchInstancedRenderCommands (
-            Query& query,
-            std::span<const std::vector<SceneMemberVisibilityContext>> visibilityContexts,
-            CommandBuffer& cmdBuffer) requires std::is_same_v<TSubmissionMode, Instanced> {
-
-            std::optional<RenderInstanceBatchContext> renderBatchContext;
-
-            auto flushCurrentBatch = [&]() {
-                if (!renderBatchContext || renderBatchContext->memberHandles.empty()) {
-                    renderBatchContext.reset();
-                    return;
-                }
-
-                cmdBuffer.template add<RenderInstanceBatchCommand>(
-                    std::move(*renderBatchContext)
-                );
-
-                renderBatchContext.reset();
-            };
-
-            for (const auto& viewportContexts : visibilityContexts) {
-
-                for (const auto& memberContext : viewportContexts) {
-                    const auto sceneHandle = memberContext.sceneHandle;
-                    const auto renderTargetHandle = memberContext.renderTargetHandle;
-                    const auto viewportHandle = memberContext.viewportHandle;
-
-                    auto queryResult = query.get(memberContext.memberHandle);
-
-                    assert(queryResult && "Unexpected missing entity");
-
-                    auto [_, renderPrototype] = *queryResult;
-
-                    assert(renderPrototype && "Unexpected missing RenderPrototypeComponent");
-
-                    if (!renderBatchContext ||
-                        memberContext.renderTargetHandle != renderBatchContext->renderTargetHandle ||
-                        memberContext.viewportHandle != renderBatchContext->viewportHandle ||
-                        sceneHandle != renderBatchContext->sceneHandle ||
-                        renderPrototype->meshHandle() != renderBatchContext->meshHandle ||
-                        renderPrototype->materialHandle() != renderBatchContext->materialHandle ||
-                        renderPrototype->textureHandle() != renderBatchContext->textureHandle ||
-                        renderPrototype->shaderHandle() != renderBatchContext->shaderHandle ||
-                        renderPrototype->instanceBufferLayoutHandle() != renderBatchContext->instanceBufferLayoutHandle) {
-
-                            flushCurrentBatch();
-
-                            renderBatchContext.emplace(
-                                memberContext.renderTargetHandle,
-                                viewportHandle,
-                                sceneHandle,
-                                renderPrototype->meshHandle(),
-                                renderPrototype->textureHandle(),
-                                renderPrototype->materialHandle(),
-                                renderPrototype->shaderHandle(),
-                                renderPrototype->instanceBufferLayoutHandle()
-                            );
-                        }
-
-                    renderBatchContext->memberHandles.push_back(
-                        memberContext.memberHandle
-                    );
-                    renderBatchContext->instanceData.push_back({
-                        memberContext.worldMatrix, memberContext.normalizedAge
-                    });
-                }
-            }
-
-            flushCurrentBatch();
         }
 
 
@@ -264,13 +176,7 @@ export namespace helios::engine::scene::systems {
 
             const auto members = visibilityRegistry.visibleMembers();
 
-            if constexpr (std::is_same_v<TSubmissionMode, Instanced>) {
-                dispatchInstancedRenderCommands(query, members, cmdBuffer);
-            } else if constexpr (std::is_same_v<TSubmissionMode, NonInstanced>) {
-                dispatchNonInstancedRenderCommands(query, members, cmdBuffer);
-            } else {
-                static_assert(false, "Unsupported submission mode");
-            }
+            dispatchRenderCommands(query, members, cmdBuffer);
         }
 
     };

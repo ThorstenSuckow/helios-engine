@@ -26,19 +26,15 @@ export namespace helios::engine::scene {
     /**
      * @brief Stores per-viewport visibility/culling results for scene members.
      *
-     * The registry separates members by submission mode (`Instanced` vs `NonInstanced`)
-     * and by viewport handle index for fast retrieval during render submission.
-     *
      * @tparam TMemberHandle Handle type used to reference scene members.
-     * @tparam TSubmissionMode Submission mode (`Instanced` oder `NonInstanced`).
      */
-    template<typename TMemberHandle, typename TSubmissionMode, typename TRenderHandles>
+    template<typename TMemberHandle,  typename TRenderHandles>
     class SceneMemberVisibilityRegistry {
 
 
         using ViewportHandle = typename TRenderHandles::ViewportHandle;
 
-        using SceneMemberVisibilityContext = SceneMemberVisibilityContext<TMemberHandle, TSubmissionMode, TRenderHandles>;
+        using SceneMemberVisibilityContext = SceneMemberVisibilityContext<TMemberHandle, TRenderHandles>;
 
         struct RenderTargetViewportSceneKey {
             std::uint32_t a;
@@ -102,7 +98,6 @@ export namespace helios::engine::scene {
 
         /**
          * @brief Adds a culled member visibility context for a viewport.
-         * @tparam TSubmissionMode Submission mode (`Instanced` or `NonInstanced`).
          * @param viewportHandle Target viewport.
          * @param context Visibility context to append.
          */
@@ -118,7 +113,6 @@ export namespace helios::engine::scene {
 
         /**
          * @brief Adds a visible member visibility context for a viewport.
-         * @tparam TSubmissionMode Submission mode (`Instanced` or `NonInstanced`).
          * @param viewportHandle Target viewport.
          * @param context Visibility context to append.
          */
@@ -133,7 +127,6 @@ export namespace helios::engine::scene {
 
         /**
          * @brief Returns culled member contexts for one viewport.
-         * @tparam TSubmissionMode Submission mode (`Instanced` or `NonInstanced`).
          * @param viewportHandle Viewport to query.
          */
         [[nodiscard]] std::span<SceneMemberVisibilityContext> culledMembers(const ViewportHandle viewportHandle = {})  {
@@ -146,7 +139,6 @@ export namespace helios::engine::scene {
 
         /**
          * @brief Returns culled member context buckets for all viewports.
-         * @tparam TSubmissionMode Submission mode (`Instanced` or `NonInstanced`).
          */
         [[nodiscard]] std::span<std::vector<SceneMemberVisibilityContext>> culledMembers() const {
             return culledContexts_;
@@ -154,7 +146,6 @@ export namespace helios::engine::scene {
 
         /**
          * @brief Returns visible member contexts for one viewport.
-         * @tparam TSubmissionMode Submission mode (`Instanced` or `NonInstanced`).
          * @param viewportHandle Viewport to query.
          */
         [[nodiscard]] std::span<const SceneMemberVisibilityContext> visibleMembers(const ViewportHandle viewportHandle) const noexcept {
@@ -167,7 +158,6 @@ export namespace helios::engine::scene {
 
         /**
          * @brief Returns visible member context buckets for all viewports.
-         * @tparam TSubmissionMode Submission mode (`Instanced` or `NonInstanced`).
          */
         [[nodiscard]] std::span<const std::vector<SceneMemberVisibilityContext>> visibleMembers() const noexcept {
             return visibilityContexts_;

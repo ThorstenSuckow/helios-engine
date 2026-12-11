@@ -320,18 +320,14 @@ export namespace helios::engine::rendering {
             // handle to the meshData. Check if shader and mesh mapping are compatible
             auto* meshShaderMappingBinding = meshEntity->template get<ShaderMappingBindingComponent>();
             if (!meshShaderMappingBinding) {
-                logger_.error("ShaderMappingBinding expected, but not found");
-                assert(false && "ShaderMappingBinding not found");
+                logger_.warn("ShaderMappingBinding not configured with mesh");
+            } else if (shaderMappingBinding->targetHandle() != meshShaderMappingBinding->targetHandle()) {
+                logger_.error("ShaderMappingBinding mismatch between shader and mesh");
+                assert(false && "ShaderMappingBinding mismatch between shader and mesh");
                 return std::nullopt;
             }
 
-             if (shaderMappingBinding->targetHandle() != meshShaderMappingBinding->targetHandle()) {
-                 logger_.error("ShaderMappingBinding mismatch between shader and mesh");
-                 assert(false && "ShaderMappingBinding mismatch between shader and mesh");
-                 return std::nullopt;
-             }
-
-            auto shaderMappingsEntity = shaderMappingEntityManager.entity(meshShaderMappingBinding->targetHandle());
+            auto shaderMappingsEntity = shaderMappingEntityManager.entity(shaderMappingBinding->targetHandle());
             if (!shaderMappingsEntity) {
                 logger_.error("ShaderMapping entity expected, but not found");
                 assert(false && "ShaderMapping entity not found");
@@ -344,7 +340,7 @@ export namespace helios::engine::rendering {
                 return std::nullopt;
             }
             attributeBufferData.shaderAttributeMappings = &shaderAttributeMappingsComponent->shaderAttributeMappings;
-            attributeBufferData.shaderMappingHandle = meshShaderMappingBinding->targetHandle().toVoid();
+            attributeBufferData.shaderMappingHandle = shaderMappingBinding->targetHandle().toVoid();
 
             auto* vertexBufferLayoutComponent = meshEntity->template get<VertexBufferLayoutComponent>();
             if (!vertexBufferLayoutComponent) {
@@ -607,7 +603,7 @@ export namespace helios::engine::rendering {
         template<typename TMemberHandle>
         bool submit(RenderSceneMemberCommand<TMemberHandle, TRenderHandles>&& renderCommand) noexcept {
 
-            auto& renderContext = std::move(renderCommand.sceneMemberRenderContext);
+            auto& renderContext = renderCommand.sceneMemberRenderContext;
 
             auto& drawBatch = drawBatchFor(renderContext);
 

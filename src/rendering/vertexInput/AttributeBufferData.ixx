@@ -25,7 +25,7 @@ export namespace helios::engine::rendering::vertexInput {
         mesh::types::MeshData* meshData = nullptr;
         types::VertexBufferLayout* vertexBufferLayout = nullptr;
         types::InstanceBufferLayout* instanceBufferLayout = nullptr;
-        shader::types::ShaderAttributeMappings* shaderAttributeMappings = nullptr;
+        shader::types::AttributeMappings* shaderAttributeMappings = nullptr;
 
         VoidEntityHandle meshHandle{VoidEntityHandle{}};
         VoidEntityHandle shaderMappingHandle{VoidEntityHandle{}};

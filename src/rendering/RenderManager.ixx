@@ -73,7 +73,7 @@ export namespace helios::engine::rendering {
         using InstanceBufferLayoutHandle = TRenderHandles::InstanceBufferLayoutHandle;
 
         using ShaderMappingBindingComponent = engine::rendering::shader::components::ShaderMappingBindingComponent<ShaderMappingHandle>;
-        using ShaderAttributeMappingsComponent = engine::rendering::shader::components::ShaderAttributeMappingsComponent;
+        using AttributeMappingsComponent = engine::rendering::shader::components::AttributeMappingsComponent;
         using VertexBufferLayoutComponent = engine::rendering::vertexInput::components::VertexBufferLayoutComponent;
         using InstanceBufferLayoutComponent = engine::rendering::vertexInput::components::InstanceBufferLayoutComponent;
         using MeshDataComponent = engine::rendering::mesh::components::MeshDataComponent;
@@ -333,10 +333,10 @@ export namespace helios::engine::rendering {
                 assert(false && "ShaderMapping entity not found");
                 return std::nullopt;
             }
-            auto* shaderAttributeMappingsComponent = shaderMappingsEntity->template get<ShaderAttributeMappingsComponent>();
+            auto* shaderAttributeMappingsComponent = shaderMappingsEntity->template get<AttributeMappingsComponent>();
             if (!shaderAttributeMappingsComponent) {
-                logger_.error("ShaderAttributeMappingsComponent expected, but not found");
-                assert(false && "ShaderAttributeMappingsComponent not found");
+                logger_.error("AttributeMappingsComponent expected, but not found");
+                assert(false && "AttributeMappingsComponent not found");
                 return std::nullopt;
             }
             attributeBufferData.shaderAttributeMappings = &shaderAttributeMappingsComponent->shaderAttributeMappings;

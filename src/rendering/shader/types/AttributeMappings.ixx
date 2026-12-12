@@ -1,5 +1,5 @@
 /**
- * @file ShaderAttributeMapping.ixx
+ * @file AttributeMapping.ixx
  * @brief Type that maps an attribute semantic to a shader vertex attribute name.
  */
 module;
@@ -12,7 +12,7 @@ module;
 #include <bitset>
 #include "helios-engine-config.h"
 
-export module helios.engine.rendering.shader.types:ShaderAttributeMappings;
+export module helios.engine.rendering.shader.types:AttributeMappings;
 
 import helios.engine.rendering.vertexInput.types;
 
@@ -20,7 +20,7 @@ export namespace helios::engine::rendering::shader::types {
     /**
      * @brief Mapping entry from `UniformSemantics` to a concrete uniform name and location..
      */
-    struct ShaderAttributeMapping {
+    struct AttributeMapping {
 
         /**
          * @brief Semantic key used by runtime systems.
@@ -35,7 +35,7 @@ export namespace helios::engine::rendering::shader::types {
         unsigned int location;
     };
 
-    class ShaderAttributeMappings {
+    class AttributeMappings {
 
         /**
          * @brief Number of supported vertex attribute semantics.
@@ -47,40 +47,42 @@ export namespace helios::engine::rendering::shader::types {
         /**
          * @brief Mapping table from semantic index to vertex attribute name.
          */
-        std::array<ShaderAttributeMapping, VertexAttributeSemanticsCount> items_{};
+        std::array<AttributeMapping, VertexAttributeSemanticsCount> items_{};
         std::bitset<VertexAttributeSemanticsCount> active_;
 
-;        void registerMapping(ShaderAttributeMapping&& mapping) {
-            const auto idx = std::to_underlying(mapping.semantics);
-            items_[idx] = std::move(mapping);
-            active_.set(idx);
-        }
-
+;
     public:
 
 
         /**
          * @brief Constructs mappings from one or more semantic/name entries.
-         * @tparam TMappings Mapping entry types compatible with `ShaderAttributeMapping`.
+         * @tparam TMappings Mapping entry types compatible with `AttributeMapping`.
          * @param mapping Mapping entries assigned into `mappings` by semantic index.
          * @details
          * The constructor asserts that each semantic value is within the valid
          * `[0, VertexAttributeSemanticsCount)` range.
          */
         template<typename ...TMappings>
-        requires (std::same_as<std::remove_cvref_t<TMappings>, ShaderAttributeMapping> && ...)
-        explicit ShaderAttributeMappings(TMappings&& ... mapping)
+        requires (std::same_as<std::remove_cvref_t<TMappings>, AttributeMapping> && ...)
+        explicit AttributeMappings(TMappings&& ... mapping)
         {
 #if HELIOS_DEBUG
             (assert(std::to_underlying(mapping.semantics) < VertexAttributeSemanticsCount
-                && "VertexAttributeSemantics value out of range in ShaderAttributeMappings constructor"), ...);
+                && "VertexAttributeSemantics value out of range in AttributeMappings constructor"), ...);
 #endif
 
-            (registerMapping(std::move(mapping)), ...);
+            (addMapping(std::move(mapping)), ...);
         }
 
 
-        [[nodiscard]] const std::array<ShaderAttributeMapping, VertexAttributeSemanticsCount>& items() const noexcept {
+        void addMapping(AttributeMapping&& mapping) {
+            const auto idx = std::to_underlying(mapping.semantics);
+            items_[idx] = std::move(mapping);
+            active_.set(idx);
+        }
+
+
+        [[nodiscard]] const std::array<AttributeMapping, VertexAttributeSemanticsCount>& items() const noexcept {
             return items_;
         };
 

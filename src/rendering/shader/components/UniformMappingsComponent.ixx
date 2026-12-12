@@ -50,14 +50,18 @@ export namespace helios::engine::rendering::shader::components {
          */
         template<typename ...TMappings>
         requires (std::same_as<std::remove_cvref_t<TMappings>, UniformMapping> && ...)
-        explicit UniformMappingsComponent(TMappings&& ... mapping)
-        {
-#if HELIOS_DEBUG
-            (assert(std::to_underlying(mapping.semantics) < UniformSemanticsCount
-                && "UniformSemantics value out of range in UniformMappingsComponent constructor"), ...);
-#endif
+        explicit UniformMappingsComponent(TMappings&& ... mapping) {
+            (addMapping(std::move(mapping)),...);
+        }
 
-            ((mappings[std::to_underlying(mapping.semantics)] = std::move(mapping.name)), ...);
+        void addMapping(UniformMapping&& mapping) {
+
+            #if HELIOS_DEBUG
+            assert(std::to_underlying(mapping.semantics) < UniformSemanticsCount
+                && "UniformSemantics value out of range in UniformMappingsComponent constructor");
+            #endif
+
+            mappings[std::to_underlying(mapping.semantics)] = std::move(mapping.name);
         }
 
 

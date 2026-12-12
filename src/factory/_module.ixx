@@ -14,5 +14,8 @@ export import :Viewport;
 export import :ViewportFactory;
 export import :Window;
 export import :WindowFactory;
+export import :Mesh;
+export import :MeshFactory;
 export import :Factory;
+export import :EntityBuild;
 

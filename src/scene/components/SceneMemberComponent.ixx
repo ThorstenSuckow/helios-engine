@@ -1,6 +1,6 @@
 /**
  * @file SceneMemberComponent.ixx
- * @brief Binding component alias for scene membership.
+ * @brief Binding component alias for scene rendering membership.
  */
 module;
 

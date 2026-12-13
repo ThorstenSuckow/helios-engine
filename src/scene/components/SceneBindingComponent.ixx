@@ -1,6 +1,6 @@
 /**
  * @file SceneBindingComponent.ixx
- * @brief Binding component alias for scene handles.
+ * @brief Common Binding component alias for entities associated with a scene.
  */
 module;
 

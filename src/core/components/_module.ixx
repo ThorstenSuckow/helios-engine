@@ -5,6 +5,8 @@
 
 export module helios.engine.core.components;
 
+export import :Velocity3DComponent;
+
 export import helios.engine.core.components.Vec2Component;
 export import helios.engine.core.components.Vec3Component;
 export import helios.engine.core.components.Vec4Component;

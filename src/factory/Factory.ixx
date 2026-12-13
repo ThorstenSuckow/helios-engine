@@ -24,6 +24,7 @@ import :EntityBuild;
 import :Material;
 import :MaterialFactory;
 
+import :InstanceBufferLayoutFactory;
 
 export namespace helios::engine::factory {
 
@@ -48,8 +49,9 @@ export namespace helios::engine::factory {
         RenderTargetFactory renderTargetFactory_;
         SceneFactory sceneFactory_;
         MeshFactory<TRenderHandles> meshFactory_;
-        ShaderFactory shaderFactory_;
+        ShaderFactory<TRenderHandles> shaderFactory_;
         MaterialFactory<TRenderHandles> materialFactory_;
+        InstanceBufferLayoutFactory<TRenderHandles> instanceBufferLayoutFactory_;
 
     public:
 
@@ -65,8 +67,8 @@ export namespace helios::engine::factory {
         sceneFactory_(ecsWorld),
         meshFactory_(ecsWorld),
         shaderFactory_(ecsWorld),
-        materialFactory_(ecsWorld)
-        {}
+        materialFactory_(ecsWorld),
+        instanceBufferLayoutFactory_(ecsWorld) {}
 
         template<typename TWindowHandle>
         Window<TWindowHandle, TRenderHandles> createWindow(
@@ -89,12 +91,14 @@ export namespace helios::engine::factory {
 
 
         Shader<TRenderHandles> defaultShader(const bool instanced) {
-            return shaderFactory_.defaultShader<TRenderHandles>(instanced);
+            return shaderFactory_.defaultShader(instanced);
         }
 
         template<typename THandle>
         EntityBuild<THandle, TRenderHandles> create() {
-            return EntityBuild<THandle, TRenderHandles>(ecsWorld_, meshFactory_, materialFactory_);
+            return EntityBuild<THandle, TRenderHandles>(
+                ecsWorld_, shaderFactory_, materialFactory_, meshFactory_, instanceBufferLayoutFactory_
+            );
         }
 
     };

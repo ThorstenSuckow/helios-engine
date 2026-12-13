@@ -4,7 +4,7 @@
  */
 module;
 
-export module helios.engine.rendering.common.types.Vertex;
+export module helios.engine.rendering.common.types:Vertex;
 
 import helios.math.types;
 

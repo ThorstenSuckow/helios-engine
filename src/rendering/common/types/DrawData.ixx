@@ -5,7 +5,7 @@
 
 module;
 
-export module helios.engine.rendering.common.types.DrawData;
+export module helios.engine.rendering.common.types:DrawData;
 
 import helios.math;
 

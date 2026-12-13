@@ -35,6 +35,15 @@ export namespace helios::engine::factory {
 
         }
 
+        explicit Material(MaterialEntity materialEntity)
+       : entity_(materialEntity) {
+            materialData_ = MaterialData{};
+
+            if (auto* colorCmp = entity_.template get<ColorComponent>()) {
+                materialData_.color = colorCmp->value();
+            }
+        }
+
 
         [[nodiscard]] MaterialData& materialData() noexcept {
             return materialData_;
@@ -48,7 +57,7 @@ export namespace helios::engine::factory {
         [[nodiscard]] MaterialHandle handle() const noexcept {
             return entity_.handle();
         }
-        
+
 
     };
 

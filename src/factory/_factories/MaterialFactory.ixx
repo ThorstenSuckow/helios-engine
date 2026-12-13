@@ -19,6 +19,8 @@ export namespace helios::engine::factory {
 
         using MaterialHandle = typename TRenderHandles::MaterialHandle;
 
+        using MaterialEntity = ecs::entity::Entity<ecs::entity::EntityManager<MaterialHandle>>;
+
         std::vector<Material<TRenderHandles>> materials_;
 
         EcsWorld& ecsWorld_;
@@ -35,12 +37,28 @@ export namespace helios::engine::factory {
             return materials_.back();
         }
 
+        Material<TRenderHandles>& getOrAdd(MaterialEntity materialEntity) {
+
+            for (auto& mat : materials_) {
+                if (mat.entity() == materialEntity) {
+                    return mat;
+                }
+            }
+
+            materials_.emplace_back(materialEntity);
+            return materials_.back();
+        }
+
     public:
 
         explicit MaterialFactory(EcsWorld& ecsWorld) : ecsWorld_(ecsWorld) {}
 
         [[nodiscard]] Material<TRenderHandles> createMaterial(MaterialData& material) {
             return getOrAdd(material);
+        }
+
+        [[nodiscard]] Material<TRenderHandles> createMaterial(MaterialEntity materialEntity) {
+            return getOrAdd(materialEntity);
         }
 
 

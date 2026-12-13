@@ -25,6 +25,7 @@ export namespace helios::engine::factory {
         using CameraEntity = ecs::entity::Entity<CameraEntityManager>;
 
         using SceneBindingComponent = engine::scene::components::SceneBindingComponent<TRenderHandles>;
+        using SceneMemberComponent = engine::scene::components::SceneMemberComponent<TRenderHandles>;
 
 
         SceneEntity sceneEntity_;
@@ -44,6 +45,12 @@ export namespace helios::engine::factory {
 
             camera.entity().template add<SceneBindingComponent>(sceneEntity_.handle());
             return camera;
+        }
+
+        template<typename THandle>
+        Scene& addEntity(ecs::entity::Entity<ecs::entity::EntityManager<THandle>>& entity) {
+            entity.template getOrAdd<SceneMemberComponent>(sceneEntity_.handle());
+            return *this;
         }
 
         SceneEntity entity() const noexcept {

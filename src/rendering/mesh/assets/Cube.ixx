@@ -10,7 +10,7 @@ module;
 export module helios.engine.rendering.mesh.assets:Cube;
 
 import helios.math;
-import helios.engine.rendering.common.types.Vertex;
+import helios.engine.rendering.common.types;
 import helios.engine.rendering.mesh.types.PrimitiveType;
 import helios.engine.rendering.mesh.types.MeshData;
 

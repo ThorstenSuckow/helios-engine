@@ -12,7 +12,7 @@ module;
 
 export module helios.engine.rendering.mesh.assets:WireframeSphere;
 
-import helios.engine.rendering.common.types.Vertex;
+import helios.engine.rendering.common.types;
 import helios.engine.rendering.mesh.types.MeshData;
 import helios.engine.rendering.mesh.types.PrimitiveType;
 import helios.math;

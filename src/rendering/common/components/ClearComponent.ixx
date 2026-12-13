@@ -6,7 +6,7 @@ module;
 
 export module helios.engine.rendering.common.components.ClearComponent;
 
-import helios.engine.rendering.common.types.ClearFlags;
+import helios.engine.rendering.common.types;
 
 using namespace helios::engine::rendering::common::types;
 export namespace helios::engine::rendering::common::components {

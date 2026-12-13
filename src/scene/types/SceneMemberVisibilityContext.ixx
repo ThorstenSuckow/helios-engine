@@ -9,7 +9,7 @@ export module helios.engine.scene.types.SceneMemberVisibilityContext;
 
 import helios.math.types;
 
-import helios.engine.rendering.common.types.DrawData;
+import helios.engine.rendering.common.types;
 
 export namespace helios::engine::scene::types {
 

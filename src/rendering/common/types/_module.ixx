@@ -4,13 +4,13 @@
  */
 export module helios.engine.rendering.common.types;
 
-export import helios.engine.rendering.common.types.submissionModes;
-
-export import helios.engine.rendering.common.types.ClearFlags;
-export import helios.engine.rendering.common.types.DrawData;
-export import helios.engine.rendering.common.types.Vertex;
+export import :ClearFlags;
+export import :DrawData;
+export import :Vertex;
 
 export import :RenderData;
 export import :RenderDataTypeId;
 export import :RenderTargetSize;
 export import :Colors;
+export import :TypeDefs;
+export import :MaterialData;

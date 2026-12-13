@@ -14,18 +14,20 @@ import helios.engine.rendering.vertexInput;
 
 export namespace helios::engine::factory {
 
+    template<typename TRenderHandles>
     class ShaderFactory {
 
         using EntityWorld = helios::ecs::entity::EntityWorld;
 
-
-        template<typename TRenderHandles>
         using ShaderEntity = ecs::entity::Entity<ecs::entity::EntityManager<typename TRenderHandles::ShaderHandle>>;
 
-        template<typename TRenderHandles>
         using ShaderHandle = typename TRenderHandles::ShaderHandle;
 
         EntityWorld& ecsWorld_;
+
+        std::optional<Shader<TRenderHandles>> defaultShader_;
+        std::optional<Shader<TRenderHandles>> defaultInstancedShader_;
+
 
     public:
 
@@ -36,14 +38,20 @@ export namespace helios::engine::factory {
 
         explicit ShaderFactory (EntityWorld& ecsWorld) : ecsWorld_(ecsWorld) {}
 
-        template<typename TRenderHandles>
         Shader<TRenderHandles> defaultShader(const bool instanced) {
+
+            if (instanced && defaultInstancedShader_) {
+                return *defaultInstancedShader_;
+            }
+            if (!instanced && defaultShader_) {
+                return *defaultShader_;
+            }
 
             using namespace helios::engine::rendering::shader::types;
             using namespace helios::engine::rendering::shader::assets;
             using namespace helios::engine::rendering::vertexInput::types;
 
-            auto entity = ecsWorld_.add<ShaderHandle<TRenderHandles>>();
+            auto entity = ecsWorld_.add<ShaderHandle>();
             entity.setActive(true);
 
             auto shader = Shader<TRenderHandles>(
@@ -54,6 +62,12 @@ export namespace helios::engine::factory {
                     : defaultVertexShader(false),
                 defaultFragmentShader()
             );
+
+            if (instanced) {
+                defaultInstancedShader_ = shader;
+            } else {
+                defaultShader_ = shader;
+            }
 
             shader.template addUniformMapping<UniformScope::Pass>(
                 UniformMapping{UniformSemantics::ProjectionMatrix, "projectionMatrix"});

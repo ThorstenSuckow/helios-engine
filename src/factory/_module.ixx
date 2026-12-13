@@ -18,4 +18,6 @@ export import :Mesh;
 export import :MeshFactory;
 export import :Factory;
 export import :EntityBuild;
+export import :Material;
+export import :MaterialFactory;
 

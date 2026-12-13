@@ -81,10 +81,12 @@ export namespace helios::engine::scene::systems {
                         Rotation3DComponent<Local>
                     >
                 >,
-                ecs::entity::query::Optional<Scale3DComponent<Local>>
+                ecs::entity::query::Optional<Scale3DComponent<Local>,  Rotation3DComponent<Local>>
             > query) noexcept {
 
             helios::math::mat4f tr;
+            auto identity = helios::math::mat4f::identity();
+
             for (auto [
                 entity,
                 localPosition,
@@ -95,13 +97,15 @@ export namespace helios::engine::scene::systems {
 
                 if (scaleComponent) {
                     entity.template track<TransformComponent<World>>()
-                    ->setValue(localRotation->value()
-                        .rotationMatrix()
+                    ->setValue(
+                        (localRotation ? localRotation->value().rotationMatrix() : identity)
                         .withScaling(scaleComponent->value())
                         .withTranslation(localPosition->value()));
                 } else {
                     entity.template track<TransformComponent<World>>()
-                    ->setValue(localRotation->value().rotationMatrix().withTranslation(localPosition->value()));
+                    ->setValue(
+                        (localRotation ? localRotation->value().rotationMatrix() : identity)
+                        .withTranslation(localPosition->value()));
                 }
 
             }

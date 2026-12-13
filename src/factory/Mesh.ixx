@@ -41,8 +41,6 @@ export namespace helios::engine::factory {
             entity.template add<MeshDataComponent>(meshData);
             entity.template add<MeshUploadRequestComponent>();
             entity.template add<VertexBufferLayoutComponent>(VertexBufferLayout::from<Vertex>());
-           // entity.template add<ShaderMappingBindingComponent<ShaderMappingHandle>>(defaultShaderMappings.handle());
-
 
         }
 

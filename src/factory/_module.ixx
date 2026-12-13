@@ -20,4 +20,11 @@ export import :Factory;
 export import :EntityBuild;
 export import :Material;
 export import :MaterialFactory;
+export import :MotionBehavior;
+export import :BoundsProperty;
+export import :PositionProperty;
+export import :VelocityProperty;
+export import :InstanceBufferLayout;
+export import :InstanceBufferLayoutFactory;
+
 

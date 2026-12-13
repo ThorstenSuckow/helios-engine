@@ -1,14 +1,12 @@
 /**
- * @file renderModes.ixx
+ * @file TypeDefs.ixx
  * @brief Marker types that select instanced or non-instanced render paths.
  */
 module;
 
 #include <cstdint>
-#include <type_traits>
-#include <utility>
 
-export module helios.engine.rendering.common.types.submissionModes;
+export module helios.engine.rendering.common.types:TypeDefs;
 
 
 export namespace helios::engine::rendering::common::types {

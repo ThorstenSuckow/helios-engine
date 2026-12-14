@@ -97,48 +97,48 @@ export namespace helios::engine::factory {
 
         template<typename TMesh>
         requires requires { TMesh::boundsData(); }
-        [[nodiscard]] EntityBuild&& withBounds() && {
+        EntityBuild&& withBounds() && {
             BoundsProperty::applyTo(entity_, TMesh::boundsData());
             return std::move(*this);
         }
 
-        [[nodiscard]] EntityBuild&& withMaterial(MaterialEntity materialEntity) noexcept {
+        EntityBuild&& withMaterial(MaterialEntity materialEntity) noexcept {
 
             material_ = materialFactory_.createMaterial(materialEntity);
             return std::move(*this);
         }
 
-        [[nodiscard]] EntityBuild&& withMaterial(MaterialData material) noexcept {
+        EntityBuild&& withMaterial(MaterialData material) noexcept {
             material_ = materialFactory_.createMaterial(material);
             return std::move(*this);
         }
 
-        [[nodiscard]] EntityBuild&& withMotion() noexcept {
+        EntityBuild&& withMotion() noexcept {
             MotionBehavior::applyTo(entity_);
             return std::move(*this);
         }
 
         template<typename TSpace>
-        [[nodiscard]] EntityBuild&& setPosition(helios::math::vec3f position) noexcept {
+        EntityBuild&& setPosition(helios::math::vec3f position) noexcept {
             PositionProperty::applyTo<THandle, TSpace>(entity_, position);
             return std::move(*this);
         }
 
         template<typename TVelocitySpace>
-        [[nodiscard]] EntityBuild&& setVelocity(helios::math::vec3f velocity) noexcept {
+        EntityBuild&& setVelocity(helios::math::vec3f velocity) noexcept {
             VelocityProperty::applyTo<THandle, TVelocitySpace>(entity_, velocity);
             return std::move(*this);
         }
 
         template<typename TInstancedData>
-        [[nodiscard]] EntityBuild&& withInstanceBufferLayout() && {
+        EntityBuild&& withInstanceBufferLayout() && {
             instanceBufferLayout_ = instanceBufferLayoutFactory_.template createInstanceBufferLayout<TInstancedData>();
             return std::move(*this);
         }
 
 
 
-        [[nodiscard]] EntityBuild&& inScene(Scene<TRenderHandles>& scene) {
+        EntityBuild&& inScene(Scene<TRenderHandles>& scene) {
             scene.addEntity(entity_);
             return std::move(*this);
         }
@@ -147,7 +147,7 @@ export namespace helios::engine::factory {
             return entity_;
         }
 
-        [[nodiscard]] EntityBuild&& makeRenderable(const bool instanced = false) noexcept {
+        EntityBuild&& makeRenderable(const bool instanced = false) noexcept {
             auto shader = shader_ ? *shader_ : shaderFactory_.defaultShader(instanced);
 
             if (instanced && !instanceBufferLayout_) {

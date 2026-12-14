@@ -1,5 +1,7 @@
 module;
 
+#include <stdexcept>
+
 export module helios.engine.factory:Viewport;
 
 import :Scene;
@@ -67,7 +69,21 @@ export namespace helios::engine::factory {
         }
 
         Viewport& with(Camera<TRenderHandles>& camera) {
-            viewportEntity_.template getOrAdd<CameraBindingComponent>(camera.handle());
+            auto* viewportToSceneCmp = viewportEntity_.template get<SceneBindingComponent>();
+            if (!viewportToSceneCmp) {
+                throw std::runtime_error("No scene specified for viewport. Call render(scene) before adding a camera.");
+            }
+            auto sceneHandle = viewportToSceneCmp->targetHandle();
+
+            auto* cameraToSceneCmp = camera.entity().template get<SceneBindingComponent>();
+            if (!cameraToSceneCmp) {
+                camera.entity().template add<SceneBindingComponent>(sceneHandle);
+            } else if (cameraToSceneCmp && cameraToSceneCmp->targetHandle() != sceneHandle) {
+                throw std::runtime_error("Camera is already bound to a different scene.");
+            }
+
+            auto& cameraBinding = viewportEntity_.template getOrAdd<CameraBindingComponent>();
+            cameraBinding.setTargetHandle(camera.handle());
             return *this;
         }
 

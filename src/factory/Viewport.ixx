@@ -58,15 +58,16 @@ export namespace helios::engine::factory {
             viewportEntity_.template getOrAdd<RenderTargetBindingComponent>(renderTargetEntity_.handle());
         }
 
+
     public:
 
-        Viewport& render(
-            Scene<TRenderHandles>& scene,
-            Camera<TRenderHandles>& camera) {
-
+        Viewport& render(Scene<TRenderHandles>& scene) {
             viewportEntity_.template getOrAdd<SceneBindingComponent>(scene.handle());
-            viewportEntity_.template getOrAdd<CameraBindingComponent>(camera.handle());
+            return *this;
+        }
 
+        Viewport& with(Camera<TRenderHandles>& camera) {
+            viewportEntity_.template getOrAdd<CameraBindingComponent>(camera.handle());
             return *this;
         }
 

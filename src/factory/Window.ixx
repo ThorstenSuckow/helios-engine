@@ -15,6 +15,7 @@ import helios.math;
 import :RenderTarget;
 import :Viewport;
 import :ViewportFactory;
+import :RenderTargetFactory;
 
 export namespace helios::engine::factory {
 
@@ -31,15 +32,16 @@ export namespace helios::engine::factory {
 
         using RenderTargetBindingComponent = helios::engine::rendering::common::components::RenderTargetBindingComponent<TRenderHandles>;
 
-        using WindowRenderTarget = RenderTarget<TRenderHandles>;
-        using WindowViewport = Viewport<TRenderHandles>;
+        using RenderTargetFactory = RenderTargetFactory<TRenderHandles>;
+        using RenderTarget = RenderTarget<TRenderHandles>;
+        using Viewport = Viewport<TRenderHandles>;
 
         // lives as long as the EntityWorld; factories are created on demand
         ecs::entity::EntityWorld& ecsWorld_;
 
         WindowEntity windowEntity_;
 
-        RenderTargetEntity renderTargetEntity_;
+        RenderTarget renderTarget_;
 
     public:
 
@@ -48,11 +50,13 @@ export namespace helios::engine::factory {
             WindowEntity windowEntity,
             const std::string& title,
             const std::uint32_t width,
-            const std::uint32_t height,
-            RenderTargetEntity renderTargetEntity
+            const std::uint32_t height
         ) : ecsWorld_(ecsWorld),
             windowEntity_(windowEntity),
-            renderTargetEntity_(renderTargetEntity) {
+            renderTarget_(
+                RenderTargetFactory(ecsWorld_)
+                    .createRenderTarget(width, height)
+            ) {
 
             windowEntity_.template add<
                 WindowCreateRequestComponent
@@ -64,7 +68,7 @@ export namespace helios::engine::factory {
                 .vsyncEnabled = false
             });
 
-            windowEntity_.template add<RenderTargetBindingComponent>(renderTargetEntity_.handle());
+            windowEntity_.template add<RenderTargetBindingComponent>(renderTarget_.handle());
         }
 
         Window& enforceAspectRatio(const float num, const float den) noexcept {
@@ -88,14 +92,12 @@ export namespace helios::engine::factory {
          * @details Creation is delegated to ViewportFactory, which keeps the
          * invariants (active entity, render target binding) in one place.
          */
-        WindowViewport addViewport(const helios::math::vec4f rect) {
-            auto viewport = ViewportFactory(ecsWorld_).createViewport<TRenderHandles>(
-                rect, renderTargetEntity_);
-            return viewport;
+        Viewport addViewport(const helios::math::vec4f rect) {
+            return renderTarget_.addViewport(rect);
         }
 
-        WindowRenderTarget renderTarget() const noexcept {
-            return WindowRenderTarget(renderTargetEntity_);
+        RenderTarget renderTarget() const noexcept {
+            return renderTarget_;
         }
 
         WindowEntity entity() const noexcept {

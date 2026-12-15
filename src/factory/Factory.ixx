@@ -46,7 +46,7 @@ export namespace helios::engine::factory {
 
         EntityWorld& ecsWorld_;
         WindowFactory windowFactory_;
-        RenderTargetFactory renderTargetFactory_;
+        RenderTargetFactory<TRenderHandles> renderTargetFactory_;
         SceneFactory sceneFactory_;
         MeshFactory<TRenderHandles> meshFactory_;
         ShaderFactory<TRenderHandles> shaderFactory_;
@@ -75,9 +75,15 @@ export namespace helios::engine::factory {
             const std::string& title, const std::uint32_t width, const std::uint32_t height
         ) {
             return windowFactory_.createWindow<TWindowHandle, TRenderHandles>(
-                title, width, height,
-                renderTargetFactory_.createRenderTarget<TRenderHandles>().entity()
+                title, width, height
             );
+        }
+
+        template<typename TRenderTargetHandle>
+        RenderTarget<TRenderHandles> from(
+            const Window<TRenderTargetHandle, TRenderHandles>& window
+        ) {
+            return RenderTarget<TRenderHandles>(window.renderTargetEntity());
         }
 
         Scene<TRenderHandles> createScene() {

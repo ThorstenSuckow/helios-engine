@@ -30,14 +30,13 @@ export namespace helios::engine::factory {
 
         template<typename TWindowHandle, typename TRenderHandles>
         Window<TWindowHandle, TRenderHandles> createWindow(
-            const std::string& title, const std::uint32_t width, const std::uint32_t height,
-            RenderTargetEntity<TRenderHandles> renderTargetEntity
+            const std::string& title, const std::uint32_t width, const std::uint32_t height
         ) {
             auto entity = ecsWorld_.add<TWindowHandle>();
             entity.setActive(true);
 
             return Window<TWindowHandle, TRenderHandles>(
-                ecsWorld_, entity, title, width, height, renderTargetEntity
+                ecsWorld_, entity, title, width, height
             );
         }
 

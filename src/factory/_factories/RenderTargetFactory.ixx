@@ -1,10 +1,17 @@
+module;
+
+
+#include <cstdint>
+
 export module helios.engine.factory:RenderTargetFactory;
 
 import helios.ecs.entity.EntityWorld;
 import :RenderTarget;
+#include <cstdint>
 
 export namespace helios::engine::factory {
 
+    template<typename TRenderHandles>
     class RenderTargetFactory {
 
         using EntityWorld = helios::ecs::entity::EntityWorld;
@@ -19,12 +26,12 @@ export namespace helios::engine::factory {
 
         explicit RenderTargetFactory (EntityWorld& ecsWorld) : ecsWorld_(ecsWorld) {}
 
-        template<typename TRenderHandles>
-        RenderTarget<TRenderHandles> createRenderTarget() {
+
+        RenderTarget<TRenderHandles> createRenderTarget(std::uint32_t width, std::uint32_t height) {
             auto entity = ecsWorld_.add<typename TRenderHandles::RenderTargetHandle>();
             entity.setActive(true);
 
-            return RenderTarget<TRenderHandles>(entity);
+            return RenderTarget<TRenderHandles>(ecsWorld_, entity, width, height);
         }
 
     };

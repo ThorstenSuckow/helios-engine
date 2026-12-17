@@ -4,6 +4,8 @@
  */
 export module helios.engine.rendering.common.components;
 
+export import :RequestRenderTargetIdComponent;
+
 export import helios.engine.rendering.common.components.RenderPrototypeComponent;
 export import helios.engine.rendering.common.components.MaterialOverrideComponent;
 export import helios.engine.rendering.common.components.ClearComponent;

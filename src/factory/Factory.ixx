@@ -3,6 +3,7 @@ module;
 #include <cstdint>
 #include <string>
 #include <optional>
+#include <cassert>
 
 export module helios.engine.factory:Factory;
 
@@ -10,6 +11,8 @@ import helios.ecs.entity.EntityWorld;
 
 import helios.engine.rendering.mesh;
 import helios.engine.rendering.shader;
+
+import helios.engine.core.components;
 
 import :RenderTargetFactory;
 import :Scene;
@@ -51,6 +54,7 @@ export namespace helios::engine::factory {
         MeshFactory<TRenderHandles> meshFactory_;
         ShaderFactory<TRenderHandles> shaderFactory_;
         MaterialFactory<TRenderHandles> materialFactory_;
+        TextureFactory<TRenderHandles> textureFactory_;
         InstanceBufferLayoutFactory<TRenderHandles> instanceBufferLayoutFactory_;
 
     public:
@@ -68,6 +72,7 @@ export namespace helios::engine::factory {
         meshFactory_(ecsWorld),
         shaderFactory_(ecsWorld),
         materialFactory_(ecsWorld),
+        textureFactory_(ecsWorld),
         instanceBufferLayoutFactory_(ecsWorld) {}
 
         template<typename TWindowHandle>
@@ -83,7 +88,17 @@ export namespace helios::engine::factory {
         RenderTarget<TRenderHandles> from(
             const Window<TRenderTargetHandle, TRenderHandles>& window
         ) {
-            return RenderTarget<TRenderHandles>(window.renderTargetEntity());
+            auto* sizeCmp = window.renderTarget().entity().template get<
+                spatial::components::Size2DComponent
+            >();
+
+            assert(sizeCmp && "Window's render target must have a Size2DComponent");
+
+            return renderTargetFactory_.createRenderTarget(
+                static_cast<std::uint32_t>(sizeCmp->value()[0]),
+                static_cast<std::uint32_t>(sizeCmp->value()[1])
+            );
+
         }
 
         Scene<TRenderHandles> createScene() {
@@ -103,7 +118,7 @@ export namespace helios::engine::factory {
         template<typename THandle>
         EntityBuild<THandle, TRenderHandles> create() {
             return EntityBuild<THandle, TRenderHandles>(
-                ecsWorld_, shaderFactory_, materialFactory_, meshFactory_, instanceBufferLayoutFactory_
+                ecsWorld_, shaderFactory_, materialFactory_, textureFactory_, meshFactory_, instanceBufferLayoutFactory_
             );
         }
 

@@ -55,7 +55,7 @@ export namespace helios::engine::factory {
             windowEntity_(windowEntity),
             renderTarget_(
                 RenderTargetFactory(ecsWorld_)
-                    .createRenderTarget(width, height)
+                    .createRenderTarget(width, height, true)
             ) {
 
             windowEntity_.template add<

@@ -15,6 +15,7 @@ import :Shader;
 import :Mesh;
 import :Material;
 import :InstanceBufferLayout;
+import :Texture;
 
 export namespace helios::engine::factory {
 
@@ -38,14 +39,20 @@ export namespace helios::engine::factory {
             Shader<TRenderHandles>& shader,
             Material<TRenderHandles>& material,
             Mesh<TRenderHandles>& mesh,
+            std::optional<Texture<TRenderHandles>>& texture,
             std::optional<InstanceBufferLayout<TRenderHandles>>& instanceBufferLayout
         ) noexcept {
 
             entity.template add<WorldTransformComponent>(1.0f);
 
+
             auto& cmp = entity.template add<RenderPrototypeComponent<TRenderHandles>>(
                 shader.handle(), material.handle(), mesh.handle()
             );
+
+            if (texture) {
+                cmp.setTextureHandle(texture->handle());
+            }
 
             if (instanceBufferLayout) {
                 cmp.setInstanceBufferLayoutHandle(instanceBufferLayout->handle());

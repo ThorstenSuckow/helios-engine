@@ -25,12 +25,16 @@ import :MeshFactory;
 import :Material;
 import :MaterialFactory;
 
+import :Texture;
+import :TextureFactory;
+
 import :MotionBehavior;
 import :BoundsProperty;
 
 import :Scene;
 
 import :Renderable;
+import :RenderTarget;
 
 import :PositionProperty;
 import :VelocityProperty;
@@ -50,12 +54,15 @@ export namespace helios::engine::factory {
         using EntityWorld = helios::ecs::entity::EntityWorld;
         using Entity = helios::ecs::entity::Entity<helios::ecs::entity::EntityManager<THandle>>;
 
+        using RenderTarget = RenderTarget<TRenderHandles>;
+
         using MeshHandle = typename TRenderHandles::MeshHandle;
 
-        std::optional<Shader<TRenderHandles>> shader_;
-        std::optional<Material<TRenderHandles>> material_;
-        std::optional<Mesh<TRenderHandles>> mesh_;
-        std::optional<InstanceBufferLayout<TRenderHandles>> instanceBufferLayout_;
+        std::optional<Shader<TRenderHandles>> shader_ = std::nullopt;
+        std::optional<Material<TRenderHandles>> material_ = std::nullopt;
+        std::optional<Texture<TRenderHandles>> texture_ = std::nullopt;
+        std::optional<Mesh<TRenderHandles>> mesh_ = std::nullopt;
+        std::optional<InstanceBufferLayout<TRenderHandles>> instanceBufferLayout_ = std::nullopt;
 
         EntityWorld& ecsWorld_;
 
@@ -64,6 +71,7 @@ export namespace helios::engine::factory {
         ShaderFactory<TRenderHandles>& shaderFactory_;
         MeshFactory<TRenderHandles>& meshFactory_;
         MaterialFactory<TRenderHandles>& materialFactory_;
+        TextureFactory<TRenderHandles>& textureFactory_;
         InstanceBufferLayoutFactory<TRenderHandles>& instanceBufferLayoutFactory_;
     public:
 
@@ -76,6 +84,7 @@ export namespace helios::engine::factory {
             EntityWorld& ecsWorld,
             ShaderFactory<TRenderHandles>& shaderFactory,
             MaterialFactory<TRenderHandles>& materialFactory,
+            TextureFactory<TRenderHandles>& textureFactory,
             MeshFactory<TRenderHandles>& meshFactory,
             InstanceBufferLayoutFactory<TRenderHandles>& instanceBufferLayoutFactory
         ) :
@@ -83,6 +92,7 @@ export namespace helios::engine::factory {
         shaderFactory_(shaderFactory),
         meshFactory_(meshFactory),
         materialFactory_(materialFactory),
+        textureFactory_(textureFactory),
         instanceBufferLayoutFactory_(instanceBufferLayoutFactory),
         entity_(ecsWorld.add<THandle>()) {
             entity_.setActive(true);
@@ -110,6 +120,12 @@ export namespace helios::engine::factory {
 
         EntityBuild&& withMaterial(MaterialData material) noexcept {
             material_ = materialFactory_.createMaterial(material);
+            return std::move(*this);
+        }
+
+        EntityBuild&& withTexture(RenderTarget& renderTarget) noexcept {
+            texture_ = textureFactory_.createTexture();
+            texture_->from(renderTarget);
             return std::move(*this);
         }
 
@@ -148,13 +164,21 @@ export namespace helios::engine::factory {
         }
 
         EntityBuild&& makeRenderable(const bool instanced = false) noexcept {
-            auto shader = shader_ ? *shader_ : shaderFactory_.defaultShader(instanced);
+            auto shader = shader_ ? *shader_ : shaderFactory_.defaultShader(instanced, texture_ ? true : false);
 
             if (instanced && !instanceBufferLayout_) {
                 (void)std::move(*this).template withInstanceBufferLayout<rendering::common::types::DrawData>();
             }
 
-            Renderable::applyTo(entity_, shader, *material_, *mesh_, instanceBufferLayout_);
+            Renderable::applyTo(
+                entity_,
+                shader,
+                *material_,
+                *mesh_,
+                texture_,
+                instanceBufferLayout_
+            );
+
             return std::move(*this);
         }
 

@@ -26,7 +26,9 @@ export namespace helios::engine::factory {
         EntityWorld& ecsWorld_;
 
         std::optional<Shader<TRenderHandles>> defaultShader_;
+        std::optional<Shader<TRenderHandles>> defaultTexturedShader_;
         std::optional<Shader<TRenderHandles>> defaultInstancedShader_;
+        std::optional<Shader<TRenderHandles>> defaultInstancedTexturedShader_;
 
 
     public:
@@ -38,13 +40,22 @@ export namespace helios::engine::factory {
 
         explicit ShaderFactory (EntityWorld& ecsWorld) : ecsWorld_(ecsWorld) {}
 
-        Shader<TRenderHandles> defaultShader(const bool instanced) {
+        Shader<TRenderHandles> defaultShader(const bool instanced, const bool useTexture = false) {
 
-            if (instanced && defaultInstancedShader_) {
-                return *defaultInstancedShader_;
-            }
-            if (!instanced && defaultShader_) {
-                return *defaultShader_;
+            if (instanced) {
+                if (useTexture && defaultInstancedTexturedShader_) {
+                    return *defaultInstancedTexturedShader_;
+                }
+                if (!useTexture && defaultInstancedShader_) {
+                    return *defaultInstancedShader_;
+                }
+            } else {
+                if (useTexture && defaultTexturedShader_) {
+                    return *defaultTexturedShader_;
+                }
+                if (!useTexture && defaultShader_) {
+                    return *defaultShader_;
+                }
             }
 
             using namespace helios::engine::rendering::shader::types;
@@ -57,31 +68,53 @@ export namespace helios::engine::factory {
             auto shader = Shader<TRenderHandles>(
                 ecsWorld_,
                 entity,
-                instanced
-                    ? defaultVertexShader(true)
-                    : defaultVertexShader(false),
-                defaultFragmentShader()
+                defaultVertexShader(instanced),
+                defaultFragmentShader(useTexture)
             );
 
             if (instanced) {
-                defaultInstancedShader_ = shader;
-            } else {
-                defaultShader_ = shader;
+                if (useTexture) {
+                    defaultInstancedTexturedShader_ = shader;
+                } else {
+                    defaultInstancedShader_ = shader;
+                }
+            } else  {
+                if (useTexture) {
+                    defaultTexturedShader_ = shader;
+                } else {
+                    defaultShader_ = shader;
+                }
             }
 
             shader.template addUniformMapping<UniformScope::Pass>(
                 UniformMapping{UniformSemantics::ProjectionMatrix, "projectionMatrix"});
+            shader.template addUniformMapping<UniformScope::Pass>(
+               UniformMapping{UniformSemantics::ColorTexture, "colorTexture"});
             shader.template addUniformMapping<UniformScope::Pass>(
                 UniformMapping{UniformSemantics::ViewMatrix, "viewMatrix"});
             shader.template addUniformMapping<UniformScope::Draw>(
                 UniformMapping{UniformSemantics::ModelMatrix, "modelMatrix"});
             shader.template addUniformMapping<UniformScope::Material>(
                 UniformMapping{UniformSemantics::MaterialBaseColor, "color"});
+            shader.template addUniformMapping<UniformScope::Material>(
+                UniformMapping{UniformSemantics::ColorTexture, "colorTexture"});
 
             shader.addAttributeMapping(AttributeMapping{
                 .semantics = VertexAttributeSemantics::Position,
                 .name = "position",
                 .location= 0
+            });
+
+            shader.addAttributeMapping(AttributeMapping{
+               .semantics = VertexAttributeSemantics::Normal,
+               .name = "normal",
+               .location= 1
+            });
+
+            shader.addAttributeMapping(AttributeMapping{
+               .semantics = VertexAttributeSemantics::TextureCoordinates,
+               .name = "texCoords",
+               .location= 2
             });
 
             if (instanced) {

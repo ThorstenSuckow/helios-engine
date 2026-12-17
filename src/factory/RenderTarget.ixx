@@ -41,7 +41,8 @@ export namespace helios::engine::factory {
             ecs::entity::EntityWorld& ecsWorld,
             RenderTargetEntity renderTargetEntity,
             const std::uint32_t width,
-            const std::uint32_t height
+            const std::uint32_t height,
+            const bool isWindowRenderTarget
         ) :
           ecsWorld_(ecsWorld),
           entity_(renderTargetEntity) {
@@ -50,6 +51,7 @@ export namespace helios::engine::factory {
                 helios::math::vec2f{static_cast<float>(width), static_cast<float>(height)});
             entity_.template add<ClearComponent>(ClearFlags::Color);
             entity_.template add<ColorComponent>(Colors::Black);
+            entity_.template add<RequestRenderTargetIdComponent>(isWindowRenderTarget);
         }
 
         /**

@@ -47,4 +47,12 @@ export namespace helios::engine::rendering::shader::types {
         static constexpr UniformSemantics semantics  = UniformSemantics::MaterialBaseColor;
     };
 
+    /**
+     * @brief Tag for the screen texture uniform.
+     */
+    struct ColorTextureUniform {
+        using value_type = int;
+        static constexpr UniformSemantics semantics  = UniformSemantics::ColorTexture;
+    };
+
 }

@@ -27,10 +27,11 @@ export namespace helios::engine::rendering::shader {
      */
     template<typename TUniformScope>
     class UniformValueBag {
-        helios::math::mat4f modelMatrix;
-        helios::math::mat4f projectionMatrix;
-        helios::math::mat4f viewMatrix;
-        helios::math::vec4f materialBaseColor;
+        ModelMatrixUniform::value_type modelMatrix;
+        ProjectionMatrixUniform::value_type projectionMatrix;
+        ViewMatrixUniform::value_type viewMatrix;
+        MaterialBaseColorUniform::value_type materialBaseColor;
+        ColorTextureUniform::value_type colorTexture;
 
         helios::math::vec4f textColor;
 
@@ -56,10 +57,12 @@ export namespace helios::engine::rendering::shader {
          * @brief Resets all stored uniform values to defaults.
          */
         void clearValues() {
-            modelMatrix = helios::math::mat4f();
-            projectionMatrix = helios::math::mat4f();
-            viewMatrix = helios::math::mat4f();
-            materialBaseColor = helios::math::vec4f();
+            modelMatrix = ModelMatrixUniform::value_type{};
+            projectionMatrix = ProjectionMatrixUniform::value_type{};
+            viewMatrix = ViewMatrixUniform::value_type{};
+            materialBaseColor = MaterialBaseColorUniform::value_type{};
+            colorTexture = ColorTextureUniform::value_type{};
+
             textColor = helios::math::vec4f();
 
             textTexture = 0;
@@ -103,7 +106,9 @@ export namespace helios::engine::rendering::shader {
                 return projectionMatrix;
             } else if constexpr (std::same_as<TUniform, MaterialBaseColorUniform>) {
                 return materialBaseColor;
-            } else {
+            } else if constexpr (std::same_as<TUniform, ColorTextureUniform>) {
+                return colorTexture;
+            }  else {
                 assert(false && "Unsupported uniform type in UniformValueBag::value");
             }
 
@@ -125,6 +130,8 @@ export namespace helios::engine::rendering::shader {
                 projectionMatrix = value;
             } else if constexpr (std::same_as<TUniform, MaterialBaseColorUniform>) {
                 materialBaseColor = value;
+            } else if constexpr (std::same_as<TUniform, ColorTextureUniform>) {
+                colorTexture = value;
             } else {
                 assert(false && "Unsupported uniform type in UniformValueBag::value");
             }
@@ -171,6 +178,24 @@ export namespace helios::engine::rendering::shader {
                 return &textColor;
             default:
                 assert(false && "Unsupported uniform type in UniformValueBag::value");
+            }
+        }
+
+        /**
+        * @brief Returns a vector pointer for a vector semantic.
+        * @param semantics Semantic slot to query.
+        * @return Pointer to `vec2f` or `nullptr`.
+        */
+        [[nodiscard]] const int* int1(const UniformSemantics semantics) const noexcept {
+            if (!has(semantics)) {
+                return nullptr;
+            }
+
+            switch (semantics) {
+                case UniformSemantics::ColorTexture:
+                    return &colorTexture;
+                default:
+                    assert(false && "Unsupported uniform type in UniformValueBag::value");
             }
         }
     };

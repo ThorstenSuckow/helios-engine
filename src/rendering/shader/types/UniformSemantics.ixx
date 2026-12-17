@@ -71,6 +71,11 @@ export namespace helios::engine::rendering::shader::types {
         TextColor,
 
         /**
+         * @brief Represents the screen texture for rendering.
+         */
+        ColorTexture,
+
+        /**
          * @brief Represents the time elapsed since the last frame.
          */
         deltaTime,

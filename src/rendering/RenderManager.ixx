@@ -319,9 +319,7 @@ export namespace helios::engine::rendering {
             // read out the shaderMappingBinding and assign the raw value of the
             // handle to the meshData. Check if shader and mesh mapping are compatible
             auto* meshShaderMappingBinding = meshEntity->template get<ShaderMappingBindingComponent>();
-            if (!meshShaderMappingBinding) {
-                logger_.warn("ShaderMappingBinding not configured with mesh");
-            } else if (shaderMappingBinding->targetHandle() != meshShaderMappingBinding->targetHandle()) {
+            if (meshShaderMappingBinding && shaderMappingBinding->targetHandle() != meshShaderMappingBinding->targetHandle()) {
                 logger_.error("ShaderMappingBinding mismatch between shader and mesh");
                 assert(false && "ShaderMappingBinding mismatch between shader and mesh");
                 return std::nullopt;

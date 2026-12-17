@@ -22,15 +22,19 @@ namespace {
         uniform mat4 viewMatrix;
         uniform mat4 projectionMatrix;
 
+        out vec2 TexCoords;
+
         void main() {
+            TexCoords = aTexCoords;
             gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(aPos, 1.0);
+
         }
     )";
 
     constexpr auto versionPos = DefaultVertexShader.find("#version");
     constexpr auto insertPos = DefaultVertexShader.find('\n', versionPos);
 
-    static_assert(insertPos != std::string_view::npos, "Couldn't find newline after Version porperty");
+    static_assert(insertPos != std::string_view::npos, "Couldn't find newline after Version property");
 
 };
 

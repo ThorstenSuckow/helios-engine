@@ -27,11 +27,11 @@ export namespace helios::engine::factory {
         explicit RenderTargetFactory (EntityWorld& ecsWorld) : ecsWorld_(ecsWorld) {}
 
 
-        RenderTarget<TRenderHandles> createRenderTarget(std::uint32_t width, std::uint32_t height) {
+        RenderTarget<TRenderHandles> createRenderTarget(std::uint32_t width, std::uint32_t height, const bool isWindowRenderTarget = false) {
             auto entity = ecsWorld_.add<typename TRenderHandles::RenderTargetHandle>();
             entity.setActive(true);
 
-            return RenderTarget<TRenderHandles>(ecsWorld_, entity, width, height);
+            return RenderTarget<TRenderHandles>(ecsWorld_, entity, width, height, isWindowRenderTarget);
         }
 
     };

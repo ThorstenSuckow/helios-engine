@@ -9,7 +9,7 @@ module;
 export module helios.engine.rendering.common.types:TypeDefs;
 
 
-export namespace helios::engine::rendering::common::types {
+export namespace helios::rendering {
 
     /**
      * @brief Marker for instanced rendering mode.

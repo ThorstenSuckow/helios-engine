@@ -6,7 +6,7 @@ export module helios.engine.rendering.common.types:Colors;
 
 import helios.math.types;
 
-export namespace helios::engine::rendering::common::types {
+export namespace helios::rendering {
 
     /**
      * @brief Standard color palette providing commonly used colors as vec4f (RGBA).

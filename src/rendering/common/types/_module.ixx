@@ -9,6 +9,7 @@ export import :DrawData;
 export import :Vertex;
 
 export import :RenderData;
+export import :RenderHandles;
 export import :RenderDataTypeId;
 export import :RenderTargetSize;
 export import :Colors;

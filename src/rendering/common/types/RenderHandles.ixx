@@ -5,9 +5,9 @@
 module;
 
 
-export module helios.engine.rendering.RenderHandles;
+export module helios.engine.rendering.common.types:RenderHandles;
 
-export namespace helios::engine::rendering {
+export namespace helios::rendering {
 
     template<
         typename TRenderTargetHandle,
@@ -19,7 +19,9 @@ export namespace helios::engine::rendering {
         typename TTextureHandle,
         typename TMeshHandle,
         typename TShaderMappingHandle,
-        typename TInstanceBufferLayoutHandle
+        typename TInstanceBufferLayoutHandle,
+        typename TRenderPassHandle,
+        typename TShaderSetHandle
     >
     struct RenderHandles {
         using RenderTargetHandle = TRenderTargetHandle;
@@ -32,7 +34,8 @@ export namespace helios::engine::rendering {
         using CameraHandle = TCameraHandle;
         using ShaderMappingHandle = TShaderMappingHandle;
         using InstanceBufferLayoutHandle = TInstanceBufferLayoutHandle;
-
+        using RenderPassHandle = TRenderPassHandle;
+        using ShaderSetHandle = TShaderSetHandle;
     };
 
 

@@ -27,7 +27,7 @@ export namespace helios::engine::factory {
         using ClearComponent = helios::engine::rendering::common::components::ClearComponent;
         using ColorComponent = helios::engine::core::components::ColorComponent;
         using ClearFlags = helios::engine::rendering::common::types::ClearFlags;
-        using Colors = helios::engine::rendering::common::types::Colors;
+        using Colors = helios::rendering::Colors;
         RenderTargetEntity entity_;
 
         using Viewport = Viewport<TRenderHandles>;

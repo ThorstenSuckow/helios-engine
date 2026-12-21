@@ -35,7 +35,6 @@ export namespace helios::rendering {
         using ShaderMappingHandle = TShaderMappingHandle;
         using InstanceBufferLayoutHandle = TInstanceBufferLayoutHandle;
         using RenderPassHandle = TRenderPassHandle;
-        using ShaderSetHandle = TShaderSetHandle;
     };
 
 

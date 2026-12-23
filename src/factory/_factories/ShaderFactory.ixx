@@ -29,6 +29,7 @@ export namespace helios::engine::factory {
         std::optional<Shader<TRenderHandles>> defaultTexturedShader_;
         std::optional<Shader<TRenderHandles>> defaultInstancedShader_;
         std::optional<Shader<TRenderHandles>> defaultInstancedTexturedShader_;
+        std::optional<Shader<TRenderHandles>> defaultScreenShader_;
 
 
     public:
@@ -39,6 +40,53 @@ export namespace helios::engine::factory {
         ShaderFactory& operator=(ShaderFactory&&) = delete;
 
         explicit ShaderFactory (EntityWorld& ecsWorld) : ecsWorld_(ecsWorld) {}
+
+
+        Shader<TRenderHandles> defaultScreenShader() {
+            using namespace helios::engine::rendering::shader::types;
+            using namespace helios::engine::rendering::shader::assets;
+            using namespace helios::engine::rendering::vertexInput::types;
+
+            auto entity = ecsWorld_.add<ShaderHandle>();
+            entity.setActive(true);
+
+            constexpr bool instanced = false;
+            const bool useTexture = true;
+            (void)defaultShader(instanced, useTexture);
+
+            if (!defaultScreenShader_) {
+                defaultScreenShader_ = Shader<TRenderHandles>(
+                    ecsWorld_,
+                    entity,
+                    defaultScreenVertexShader(),
+                    defaultFragmentShader(true)
+                );
+
+                defaultScreenShader_->addAttributeMapping(AttributeMapping{
+                      .semantics = VertexAttributeSemantics::Position,
+                      .name = "position",
+                      .location= 0
+                  });
+
+                defaultScreenShader_->addAttributeMapping(AttributeMapping{
+                   .semantics = VertexAttributeSemantics::Normal,
+                   .name = "normal",
+                   .location= 1
+                });
+
+                defaultScreenShader_->addAttributeMapping(AttributeMapping{
+                   .semantics = VertexAttributeSemantics::TextureCoordinates,
+                   .name = "texCoords",
+                   .location= 2
+                });
+
+                defaultScreenShader_->template addUniformMapping<UniformScope::Material>(
+                    UniformMapping{UniformSemantics::ColorTexture, "colorTexture"});
+            }
+
+            return *defaultScreenShader_;
+        }
+
 
         Shader<TRenderHandles> defaultShader(const bool instanced, const bool useTexture = false) {
 

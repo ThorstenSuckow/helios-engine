@@ -1,6 +1,6 @@
 module;
 
-export module helios.engine.factory:Camera;
+export module helios.engine.factory:PerspectiveCamera;
 
 import helios.ecs.entity;
 import helios.engine.rendering.common.components;
@@ -13,7 +13,7 @@ import helios.math;
 export namespace helios::engine::factory {
 
     template<typename TRenderHandles>
-    class Camera {
+    class PerspectiveCamera {
 
         using CameraHandle = typename TRenderHandles::CameraHandle;
 
@@ -24,7 +24,7 @@ export namespace helios::engine::factory {
 
     public:
 
-        explicit Camera(CameraEntity cameraEntity)
+        explicit PerspectiveCamera(CameraEntity cameraEntity)
         : cameraEntity_(cameraEntity) {
 
             cameraEntity.template add<helios::engine::scene::components::ProjectionMatrixComponent>();
@@ -35,19 +35,19 @@ export namespace helios::engine::factory {
         }
 
         template<typename TType>
-        Camera& setPosition(helios::math::vec3f position) {
+        PerspectiveCamera& setPosition(helios::math::vec3f position) {
             auto& posComp = cameraEntity_.template getOrAdd<helios::engine::spatial::components::Position3DComponent<TType>>();
             cameraEntity_.track(&posComp)->setValue(position);
             return *this;
         }
 
-        Camera& setFovY(float fovYRadians) {
+        PerspectiveCamera& setFovY(float fovYRadians) {
             auto& comp = cameraEntity_.template getOrAdd<helios::engine::scene::components::PerspectiveCameraComponent>();
             cameraEntity_.track(&comp)->setFovY(fovYRadians);
             return *this;
         }
 
-        Camera& setAspectRatio(float aspectRatio) {
+        PerspectiveCamera& setAspectRatio(float aspectRatio) {
             auto& comp = cameraEntity_.template getOrAdd<helios::engine::scene::components::PerspectiveCameraComponent>();
             cameraEntity_.track(&comp)->setAspectRatio(aspectRatio);
             return *this;

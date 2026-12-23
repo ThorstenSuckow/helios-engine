@@ -24,7 +24,7 @@ import helios.engine.rendering.common.components;
 import helios.engine.rendering.common.commands;
 import helios.engine.rendering.common.types;
 
-import helios.engine.rendering.common.components.RenderTargetBindingComponent;
+import helios.engine.rendering.renderTarget.components;
 
 import helios.engine.spatial.components;
 
@@ -103,9 +103,11 @@ export namespace helios::engine::scene::systems {
         using RenderTargetHandle = typename TRenderHandles::RenderTargetHandle;
         using ViewportEntity = ecs::entity::Entity<entity::EntityManager<ViewportHandle>>;
 
+        using RenderTargetBindingComponent = helios::rendering::RenderTargetBindingComponent<TRenderHandles>;
+
         using ViewportQuery = Query<
             ViewportHandle,
-            Read<RenderTargetBindingComponent<TRenderHandles>,
+            Read<RenderTargetBindingComponent,
                 SceneBindingComponent<TRenderHandles>,
                 CameraBindingComponent<TRenderHandles>
             >,
@@ -113,12 +115,21 @@ export namespace helios::engine::scene::systems {
             ecs::entity::query::Filter<ecs::entity::query::IsActive>
         >;
 
-        using CameraQuery = Query<
+        using PerspectiveCameraQuery = Query<
             CameraHandle,
             Read<
                 ProjectionMatrixComponent,
                 ViewMatrixComponent,
                 PerspectiveCameraComponent
+            >,
+            Write<>,
+            ecs::entity::query::Filter<ecs::entity::query::IsActive>
+        >;
+
+        using OrthographicCameraQuery = Query<
+            CameraHandle,
+            Read<
+                helios::rendering::OrthographicCameraComponent
             >,
             Write<>,
             ecs::entity::query::Filter<ecs::entity::query::IsActive>
@@ -156,9 +167,9 @@ export namespace helios::engine::scene::systems {
          */
           void processMembers(
             MemberQuery& memberQuery,
-            CullingContext<TMemberHandle>& cullingContext,
+            CullingContext<TMemberHandle>* cullingContext,
             const SceneHandle sceneHandle,
-            const RenderTargetBindingComponent<TRenderHandles>& renderTargetBindingComponent,
+            const RenderTargetBindingComponent& renderTargetBindingComponent,
             const ViewportHandle viewportHandle,
             SceneMemberVisibilityRegistry& visibilityRegistry
         ) {
@@ -171,8 +182,10 @@ export namespace helios::engine::scene::systems {
                 boundsWorld
                 ] : memberQuery) {
 
-                cullingContext.bounds = boundsWorld->value();
-                cullingContext.handle = memberEntity.handle();
+                if (cullingContext) {
+                    cullingContext->bounds = boundsWorld->value();
+                    cullingContext->handle = memberEntity.handle();
+                }
 
                 auto memberContext = SceneMemberVisibilityContext{
                     memberEntity.handle(),
@@ -190,7 +203,7 @@ export namespace helios::engine::scene::systems {
                         visibilityRegistry.addCulledMember(viewportHandle, std::move(memberContext));
                     }
                 } else {
-                    if (smc->targetHandle() == sceneHandle && cullingStrategy_.shouldRender(cullingContext)) {
+                    if ((!cullingContext || cullingStrategy_.shouldRender(*cullingContext)) && smc->targetHandle() == sceneHandle) {
                         visibilityRegistry.addVisibleMember(viewportHandle, std::move(memberContext));
                     } else {
                         visibilityRegistry.addCulledMember(viewportHandle, std::move(memberContext));
@@ -227,7 +240,8 @@ export namespace helios::engine::scene::systems {
          * @param memberQuery Query over active scene members for the current submission mode.
          */
         SceneMemberVisibilityRegistry update(
-            CameraQuery cameraQuery,
+            PerspectiveCameraQuery perspectiveCameraQuery,
+            OrthographicCameraQuery orthographicCameraQuery,
             ViewportQuery viewportQuery,
             MemberQuery memberQuery
         ) noexcept {
@@ -235,41 +249,43 @@ export namespace helios::engine::scene::systems {
             auto visibilityRegistry = SceneMemberVisibilityRegistry{};
 
             for (auto [viewportEntity, renderTargetBindingComponent, sbc, cbc] : viewportQuery) {
-
                 const auto sceneHandle  = sbc->targetHandle();
                 const auto cameraHandle = cbc->targetHandle();
 
-                const auto cameraResult = cameraQuery.get(cameraHandle);
+                const auto perspectiveCameraResult = perspectiveCameraQuery.get(cameraHandle);
+                const auto orthographicCameraResult = orthographicCameraQuery.get(cameraHandle);
 
-                if (!cameraResult) {
+
+                if (!perspectiveCameraResult && !orthographicCameraResult) {
                     assert(false && "Camera not found");
                     logger_.error("Camera not found");
                     continue;
                 }
 
-                auto [cameraEntity, pmc, lac, pcc] = *cameraResult;
+                if (perspectiveCameraResult) {
+                    auto [cameraEntity, pmc, lac, pcc] = *perspectiveCameraResult;
 
-                auto frustumPlanes = helios::math::frustumPlanes(
-                    pcc->fovY(), pcc->aspectRatio(), pcc->zNear(), pcc->zFar(), lac->value()
-                );
+                    auto frustumPlanes = helios::math::frustumPlanes(
+                        pcc->fovY(), pcc->aspectRatio(), pcc->zNear(), pcc->zFar(), lac->value()
+                    );
 
-                /**
-                 * @todo  Frustum culling only if camera changed amd if objects are stationary?
-                 */
-                auto cullingContext = CullingContext<TMemberHandle>{frustumPlanes, pmc->value(), lac->value()};
+                    /**
+                     * @todo  Frustum culling only if camera changed amd if objects are stationary?
+                     */
+                    auto cullingContext = CullingContext<TMemberHandle>{frustumPlanes, pmc->value(), lac->value()};
 
-                /**
-                 * Moved from processMembers() to make sure a scene gets re-rendered (i.e. framebuffer cleared)
-                 * even if no members are visible. Otherwise the last frame's contents would remain in the framebuffer.
-                 */
-                visibilityRegistry.addSceneRenderContext({
-                    renderTargetBindingComponent->targetHandle(),
-                    viewportEntity.handle(),
-                    sceneHandle
-                });
+                    processMembers(
+                        memberQuery, &cullingContext, sceneHandle, *renderTargetBindingComponent, viewportEntity.handle(), visibilityRegistry);
 
-                processMembers(
-                    memberQuery, cullingContext, sceneHandle, *renderTargetBindingComponent, viewportEntity.handle(), visibilityRegistry);
+
+                } else if (orthographicCameraResult) {
+                    /**
+                     * @todo Properly implement orthographic culling for objects outside the viewing box.
+                     */
+                    processMembers(
+                       memberQuery, nullptr, sceneHandle, *renderTargetBindingComponent, viewportEntity.handle(), visibilityRegistry
+                    );
+                }
             }
 
             return visibilityRegistry;

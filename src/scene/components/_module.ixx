@@ -6,6 +6,8 @@
 
 export module helios.engine.scene.components;
 
+export import :OrthographicCameraComponent;
+
 export import helios.engine.scene.components.SceneMemberComponent;
 export import helios.engine.scene.components.PerspectiveCameraComponent;
 export import helios.engine.scene.components.ViewportComponent;

@@ -4,13 +4,12 @@
  */
 export module helios.engine.rendering;
 
-
 export import helios.engine.rendering.RenderManager;
 export import helios.engine.rendering.RenderBackend;
 export import helios.engine.rendering.RenderDataResolver;
-export import helios.engine.rendering.RenderHandles;
 
-
+export import helios.engine.rendering.renderTarget;
+export import helios.engine.rendering.renderPass;
 export import helios.engine.rendering.vertexInput;
 export import helios.engine.rendering.shader;
 export import helios.engine.rendering.mesh;

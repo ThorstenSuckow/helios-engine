@@ -10,6 +10,7 @@ module;
 #include <cassert>
 #include <algorithm>
 #include <iterator>
+#include <exception>
 
 export module helios.engine.rendering.RenderManager;
 
@@ -19,6 +20,7 @@ import helios.engine.rendering.RenderBackend;
 import helios.engine.scene.components;
 
 import helios.engine.rendering.shader.components;
+import helios.engine.rendering.renderTarget.components;
 import helios.engine.rendering.mesh.components;
 import helios.engine.rendering.vertexInput.types;
 import helios.engine.rendering.vertexInput.components;
@@ -38,6 +40,8 @@ import helios.math;
 
 import helios.engine.rendering.mesh.types;
 import helios.engine.rendering.shader.types;
+
+import helios.engine.rendering.renderPass;
 
 using namespace helios::engine::scene::components;
 using namespace helios::engine::core::container;
@@ -71,6 +75,7 @@ export namespace helios::engine::rendering {
         using ShaderMappingHandle = TRenderHandles::ShaderMappingHandle;
         using MeshHandle = TRenderHandles::MeshHandle;
         using InstanceBufferLayoutHandle = TRenderHandles::InstanceBufferLayoutHandle;
+        using RenderPassHandle = TRenderHandles::RenderPassHandle;
 
         using ShaderMappingBindingComponent = engine::rendering::shader::components::ShaderMappingBindingComponent<ShaderMappingHandle>;
         using AttributeMappingsComponent = engine::rendering::shader::components::AttributeMappingsComponent;
@@ -80,6 +85,9 @@ export namespace helios::engine::rendering {
 
         using AttributeBufferData = engine::rendering::vertexInput::AttributeBufferData;
         using MeshData = engine::rendering::mesh::types::MeshData;
+
+
+        using RenderPassScheduler = helios::rendering::RenderPassScheduler<TRenderHandles>;
 
         /**
          * @brief Converts an entity handle to a batch index.
@@ -131,6 +139,7 @@ export namespace helios::engine::rendering {
 
             auto idx = entityHandleToBatchIndex(handle);
             if (idx >= batches.size()) {
+                assert(idx <= 100'000 && "Unreasonable large idx.");
                 batches.resize(idx + 1);
             }
             auto& batch = batches[idx];
@@ -260,6 +269,18 @@ export namespace helios::engine::rendering {
             }
         };
 
+        struct RenderPassBatch {
+            bool isActive{false};
+            RenderPassHandle handle;
+            RenderTargetBatch batch;
+            RenderPassBatch() = default;
+
+            void clear() {
+                isActive = false;
+                batch.clear();
+            }
+        };
+
 
         /**
          * @brief Scoped logger used for debug and diagnostics output.
@@ -270,12 +291,14 @@ export namespace helios::engine::rendering {
         /**
          * @brief Top-level render-target batch storage indexed by handle entity id.
          */
-        std::vector<RenderTargetBatch> renderTargetBatches_;
+        std::vector<RenderPassBatch> renderPassBatches_;
 
         /**
          * @brief Active render-target indices used for frame-local flush traversal.
          */
-        std::vector<EntityId> activeRenderTargetIndices_;
+        std::vector<EntityId> activeRenderPassIndices_;
+
+        RenderPassScheduler renderPassScheduler_{};
 
 
          [[nodiscard]] std::optional<AttributeBufferData> resolveAttributeBufferData(
@@ -364,32 +387,38 @@ export namespace helios::engine::rendering {
         }
 
 
-        /**
-         * @brief Ensures that the render-target and viewport batch nodes exist and are active.
-         *
-         * @param renderTargetHandle Render target used as top-level batch key.
-         * @param viewportHandle Viewport used as second-level batch key.
-         * @return Active viewport batch for the given handles.
-         */
-        [[nodiscard]] ViewportBatch& ensureViewportBatch(
-            RenderTargetHandle renderTargetHandle, ViewportHandle viewportHandle) {
 
-            auto renderTargetId = renderTargetHandle.entityId();
+        [[nodiscard]] RenderPassBatch& ensureRenderPassBatch(
+            RenderPassHandle renderPassHandle, RenderTargetHandle renderTargetHandle) {
 
-            if (renderTargetBatches_.size() <= renderTargetId) {
-                renderTargetBatches_.resize(renderTargetId + 1);
-            }
+             auto renderPassId = renderPassHandle.entityId();
 
-            auto& renderTargetBatch = renderTargetBatches_[renderTargetId];
+             if (renderPassBatches_.size() <= renderPassId) {
+                 renderPassBatches_.resize(renderPassId + 1);
+             }
 
-            if (!renderTargetBatch.isActive) {
-                renderTargetBatch.isActive = true;
-                renderTargetBatch.handle = renderTargetHandle;
-                activeRenderTargetIndices_.push_back(renderTargetId);
-            }
+             auto& renderPassBatch = renderPassBatches_[renderPassId];
+             auto& renderTargetBatch = renderPassBatch.batch;
 
-            return renderTargetBatch.getOrAdd(viewportHandle);
-        };
+             if (!renderPassBatch.isActive) {
+                 renderPassBatch.isActive = true;
+                 renderPassBatch.handle = renderPassHandle;
+                 renderTargetBatch.isActive = true;
+                 renderTargetBatch.handle = renderTargetHandle;
+
+                 activeRenderPassIndices_.push_back(renderPassId);
+             }
+
+             if (renderTargetBatch.handle != renderTargetHandle) {
+                 logger_.error(
+                     "RenderPassBatch already configured with different RenderTargetHandle {0}, cannot configure with {1}",
+                     renderTargetBatch.handle.entityId(), renderTargetHandle.entityId());
+                 assert(false && "RenderPassBatch already configured with different RenderTargetHandle");
+                 std::terminate();
+             }
+
+             return renderPassBatch;
+         };
 
         /**
          * @brief Resolves the mesh batch for a render context and activates missing hierarchy nodes.
@@ -406,7 +435,10 @@ export namespace helios::engine::rendering {
         template<typename TContextType>
         auto& drawBatchFor(TContextType& renderContext) noexcept {
 
-            auto& viewportBatch = ensureViewportBatch(renderContext.renderTargetHandle, renderContext.viewportHandle);
+
+            auto& renderPassBatch = ensureRenderPassBatch(renderContext.renderPassHandle, renderContext.renderTargetHandle);
+            auto& renderTargetBatch = renderPassBatch.batch;
+            auto& viewportBatch = renderTargetBatch.getOrAdd(renderContext.viewportHandle);
             auto& shaderBatch = viewportBatch.getOrAdd(renderContext.shaderHandle);
             auto& textureBatch = shaderBatch.getOrAdd(renderContext.textureHandle);
             auto& materialBatch = textureBatch.getOrAdd(renderContext.materialHandle);
@@ -418,6 +450,9 @@ export namespace helios::engine::rendering {
 
     public:
 
+        [[nodiscard]] RenderPassScheduler& scheduler() {
+            return renderPassScheduler_;
+        }
 
 
         /**
@@ -433,157 +468,147 @@ export namespace helios::engine::rendering {
             ecs::entity::EntityManager<InstanceBufferLayoutHandle>& instanceBufferLayoutEntityManager
         ) noexcept {
 
+            for (auto& schedule : renderPassScheduler_.schedules()) {
 
-            for (auto renderTargetIdx : activeRenderTargetIndices_) {
-                auto& renderTargetBatch = renderTargetBatches_[renderTargetIdx];
+                for (auto& renderPassHandle : schedule.renderPassHandles()) {
+                    auto renderPassIdx = renderPassHandle.entityId();
+                    if (renderPassBatches_.size() <= renderPassIdx) {
+                        continue;
+                    }
+                    auto& renderPassBatch = renderPassBatches_[renderPassIdx];
 
-                if (auto renderData = renderDataResolver.resolveRenderTargetData(ecsDataContainer, renderTargetBatch.handle.value())) {
-                    renderBackend.beginRenderTargetBatch(*renderData);
-                } else {
-                    logger_.error("Failed to resolve render target data for batch");
-                    assert(false && "Failed to resolve render target data for batch");
-                    continue;
-                }
-
-                for (auto viewportIdx : renderTargetBatch.activeBatchIndices) {
-                    auto& viewportBatch = renderTargetBatch.batches[viewportIdx];
-
-                    if (auto renderData = renderDataResolver.resolveViewportData(ecsDataContainer, viewportBatch.handle.value())) {
-                        renderBackend.beginViewportBatch(*renderData);
-                    } else {
-                        logger_.error("Failed to resolve viewport data for batch");
-                        assert(false && "Failed to resolve viewport data for batch");
+                    if (!renderPassBatch.isActive) {
                         continue;
                     }
 
-                    for (auto shaderIdx : viewportBatch.activeBatchIndices ) {
-                        auto& shaderBatch = viewportBatch.batches[shaderIdx];
+                    auto& renderTargetBatch = renderPassBatch.batch;
 
-                        auto shaderData = renderDataResolver.resolveShaderData(ecsDataContainer, shaderBatch.handle.value());
+                    if (auto renderData = renderDataResolver.resolveRenderTargetData(ecsDataContainer, renderTargetBatch.handle.value())) {
+                        renderBackend.beginRenderTargetBatch(*renderData);
+                    } else {
+                        logger_.error("Failed to resolve render target data for batch");
+                        assert(false && "Failed to resolve render target data for batch");
+                        continue;
+                    }
 
-                        if (shaderData) {
-                            renderBackend.beginShaderBatch(*shaderData);
+                    for (auto viewportIdx : renderTargetBatch.activeBatchIndices) {
+                        auto& viewportBatch = renderTargetBatch.batches[viewportIdx];
+
+                        if (auto renderData = renderDataResolver.resolveViewportData(ecsDataContainer, viewportBatch.handle.value())) {
+                            renderBackend.beginViewportBatch(*renderData);
                         } else {
-                            logger_.error("Failed to resolve shader data for batch");
-                            assert(false && "Failed to resolve shader data for batch");
+                            logger_.error("Failed to resolve viewport data for batch");
+                            assert(false && "Failed to resolve viewport data for batch");
                             continue;
                         }
 
-                        for (auto textureIdx : shaderBatch.activeBatchIndices ) {
-                            auto& textureBatch = shaderBatch.batches[textureIdx];
+                        for (auto shaderIdx : viewportBatch.activeBatchIndices ) {
+                            auto& shaderBatch = viewportBatch.batches[shaderIdx];
 
-                            auto validTextureBatch = textureBatch.handle.isValid();
-                            // consider invalid (intentionally missing) textures
-                            if (validTextureBatch) {
+                            auto shaderData = renderDataResolver.resolveShaderData(ecsDataContainer, shaderBatch.handle.value());
 
-                                if (auto textureData = renderDataResolver.resolveTextureData(ecsDataContainer, textureBatch.handle.value())) {
-                                    renderBackend.beginTextureBatch(*textureData);
-                                } else {
-                                    logger_.error("Failed to resolve texture data for batch");
-                                    assert(false && "Failed to resolve texture data for batch");
-                                    continue;
-                                }
-
+                            if (shaderData) {
+                                renderBackend.beginShaderBatch(*shaderData);
+                            } else {
+                                logger_.error("Failed to resolve shader data for batch");
+                                assert(false && "Failed to resolve shader data for batch");
+                                continue;
                             }
 
-                            for (auto materialIdx : textureBatch.activeBatchIndices) {
-                                auto& materialBatch = textureBatch.batches[materialIdx];
+                            for (auto textureIdx : shaderBatch.activeBatchIndices ) {
+                                auto& textureBatch = shaderBatch.batches[textureIdx];
 
-                                if (auto materialData = renderDataResolver.resolveMaterialData(ecsDataContainer, materialBatch.handle.value())) {
-                                    renderBackend.beginMaterialBatch(*materialData);
-                                } else {
-                                    logger_.error("Failed to resolve material data for batch");
-                                    assert(false && "Failed to resolve material data for batch");
-                                    continue;
-                                }
+                                auto validTextureBatch = textureBatch.handle.isValid();
+                                // consider invalid (intentionally missing) textures
+                                if (validTextureBatch) {
 
-                                for (auto meshIdx : materialBatch.activeBatchIndices) {
-                                    auto& meshBatch = materialBatch.batches[meshIdx];
-
-                                    auto openglMeshData = renderDataResolver.resolveMeshData(ecsDataContainer, meshBatch.handle.value());
-
-                                    if (openglMeshData) {
-                                        renderBackend.beginMeshBatch(*openglMeshData);
+                                    if (auto textureData = renderDataResolver.resolveTextureData(ecsDataContainer, textureBatch.handle.value())) {
+                                        renderBackend.beginTextureBatch(*textureData);
                                     } else {
-                                        logger_.error("Failed to resolve mesh data for batch");
-                                        assert(false && "Failed to resolve mesh data for batch");
+                                        logger_.error("Failed to resolve texture data for batch");
+                                        assert(false && "Failed to resolve texture data for batch");
                                         continue;
                                     }
 
-                                    for (auto drawOrInstanceBatchIdx : meshBatch.activeBatchIndices) {
-                                        auto& drawOrInstanceBatch = meshBatch.batches[drawOrInstanceBatchIdx];
+                                }
 
-                                        auto attributeBufferData = resolveAttributeBufferData(
-                                            shaderBatch.handle,
-                                            meshBatch.handle,
-                                            drawOrInstanceBatch.handle,
-                                            shaderEntityManager,
-                                            meshEntityManager,
-                                            shaderMappingEntityManager,
-                                            instanceBufferLayoutEntityManager
-                                        );
+                                for (auto materialIdx : textureBatch.activeBatchIndices) {
+                                    auto& materialBatch = textureBatch.batches[materialIdx];
 
+                                    if (auto materialData = renderDataResolver.resolveMaterialData(ecsDataContainer, materialBatch.handle.value())) {
+                                        renderBackend.beginMaterialBatch(*materialData);
+                                    } else {
+                                        logger_.error("Failed to resolve material data for batch");
+                                        assert(false && "Failed to resolve material data for batch");
+                                        continue;
+                                    }
 
+                                    for (auto meshIdx : materialBatch.activeBatchIndices) {
+                                        auto& meshBatch = materialBatch.batches[meshIdx];
 
-                                        if (!attributeBufferData) {
-                                            logger_.error("Failed to resolve attribute buffer data for batch");
-                                            assert(false && "Failed to resolve attribute buffer data for batch");
+                                        auto openglMeshData = renderDataResolver.resolveMeshData(ecsDataContainer, meshBatch.handle.value());
+
+                                        if (openglMeshData) {
+                                            renderBackend.beginMeshBatch(*openglMeshData);
+                                        } else {
+                                            logger_.error("Failed to resolve mesh data for batch");
+                                            assert(false && "Failed to resolve mesh data for batch");
                                             continue;
                                         }
 
-                                        renderBackend.beginRenderBatch(*attributeBufferData);
-                                        renderBackend.renderData(drawOrInstanceBatch.drawData);
-                                        renderBackend.endRenderBatch();
+                                        for (auto drawOrInstanceBatchIdx : meshBatch.activeBatchIndices) {
+                                            auto& drawOrInstanceBatch = meshBatch.batches[drawOrInstanceBatchIdx];
 
-                                    }
+                                            auto attributeBufferData = resolveAttributeBufferData(
+                                                shaderBatch.handle,
+                                                meshBatch.handle,
+                                                drawOrInstanceBatch.handle,
+                                                shaderEntityManager,
+                                                meshEntityManager,
+                                                shaderMappingEntityManager,
+                                                instanceBufferLayoutEntityManager
+                                            );
 
-                                    renderBackend.endMeshBatch();
-                                } // materialBatch
+                                            if (!attributeBufferData) {
+                                                logger_.error("Failed to resolve attribute buffer data for batch");
+                                                assert(false && "Failed to resolve attribute buffer data for batch");
+                                                continue;
+                                            }
 
-                                renderBackend.endMaterialBatch();
-                            } //textureBatch
+                                            renderBackend.beginRenderBatch(*attributeBufferData);
+                                            renderBackend.renderData(drawOrInstanceBatch.drawData);
+                                            renderBackend.endRenderBatch();
 
-                            if (validTextureBatch) {
-                                renderBackend.endTextureBatch();
-                            }
-                        } // shader batch
+                                        }
 
-                        renderBackend.endShaderBatch();
-                    } // viewportBatch
+                                        renderBackend.endMeshBatch();
+                                    } // materialBatch
 
-                    renderBackend.endViewportBatch();
-                } //renderTargetBatch
+                                    renderBackend.endMaterialBatch();
+                                } //textureBatch
 
-                renderBackend.endRenderTargetBatch();
+                                if (validTextureBatch) {
+                                    renderBackend.endTextureBatch();
+                                }
+                            } // shader batch
+
+                            renderBackend.endShaderBatch();
+                        } // viewportBatch
+
+                        renderBackend.endViewportBatch();
+                    } //renderTargetBatch
+
+                    renderBackend.endRenderTargetBatch();
+
+
+
+                }
             }
 
-            for (auto idx : activeRenderTargetIndices_ ) {
-                renderTargetBatches_[idx].clear();
+            for (auto idx : activeRenderPassIndices_ ) {
+                renderPassBatches_[idx].clear();
             }
-            activeRenderTargetIndices_.clear();
-
-            return true;
-        }
-
-
-        /**
-         * @brief Queues one scene render context into the batch structure.
-         *
-         * @details Ensure that the ViewportBatch is available for the next flush().
-         * In case all scene members were culled, i.e. the shader/material/mesh batches
-         * are empty, viewport batches are sent to the graphics backend for making sure no
-         * artifacts are left in the viewport from the previous render operation, if any.
-         *
-         * @param renderSceneCommand Command containing scene-level render context.
-         * @return `true` if the command was accepted.
-         */
-        template<typename TMemberHandle>
-        bool submit(RenderSceneCommand<TMemberHandle, TRenderHandles>&& renderSceneCommand) noexcept {
-
-            std::ignore = ensureViewportBatch(
-                renderSceneCommand.sceneRenderContext.renderTargetHandle,
-                renderSceneCommand.sceneRenderContext.viewportHandle
-            );
+            activeRenderPassIndices_.clear();
 
             return true;
         }
@@ -618,11 +643,57 @@ export namespace helios::engine::rendering {
          *
          * @param commandHandlerRegistry Command handler registry used at runtime.
          */
-        bool init(ecs::command::CommandHandlerRegistry& commandHandlerRegistry) noexcept {
+        bool init(
+            ecs::command::CommandHandlerRegistry& commandHandlerRegistry,
+            ecs::entity::EntityManager<RenderPassHandle>& renderPassEntityManager,
+            ecs::entity::EntityManager<RenderTargetHandle>& renderTargetEntityManager
+        ) noexcept {
+
+            if (renderPassScheduler_.schedules().empty()) {
+                logger_.error("RenderPassScheduler schedules not implemented yet");
+                assert(false && "RenderPassSchedule schedules not available");
+                std::terminate();
+            }
+
+            auto& schedule = renderPassScheduler_.schedules().back();
+            auto& lastRenderPassHandle = schedule.renderPassHandles().back();
+
+            auto renderPassEntity = renderPassEntityManager.entity(lastRenderPassHandle);
+            if (!renderPassEntity) {
+                logger_.error("RenderPass entity not found for handle {0}", lastRenderPassHandle.entityId());
+                assert(false && "RenderPass entity not found");
+                std::terminate();
+            }
+            auto* renderTargetBindingComponent = renderPassEntity->template get<
+                helios::rendering::RenderTargetBindingComponent<TRenderHandles>
+            >();
+            if (!renderTargetBindingComponent) {
+                logger_.error("RenderTargetBindingComponent not found for RenderPass entity {0}", lastRenderPassHandle.entityId());
+                assert(false && "RenderTargetBindingComponent not found");
+                std::terminate();
+            }
+            auto renderTargetEntity = renderTargetEntityManager.entity(renderTargetBindingComponent->targetHandle());
+            if (!renderTargetEntity) {
+                logger_.error("RenderTarget entity not found for handle {0}", renderTargetBindingComponent->targetHandle().entityId());
+                assert(false && "RenderTarget entity not found");
+                std::terminate();
+            }
+
+            auto* requestRenderTargetIdComponent = renderTargetEntity->template get<helios::rendering::RequestRenderTargetIdComponent>();
+            if (!requestRenderTargetIdComponent) {
+                logger_.error("RequestRenderTargetIdComponent not found for RenderTarget entity {0}", renderTargetBindingComponent->targetHandle().entityId());
+                assert(false && "RequestRenderTargetIdComponent not found");
+                std::terminate();
+            }
+            if (!requestRenderTargetIdComponent->isWindowRenderTarget) {
+                logger_.error("Last RenderPass needs window render target");
+                assert(false && "Last RenderPass needs window render target");
+                std::terminate();
+            }
+
 
             (commandHandlerRegistry.template handleCommands<
-                RenderSceneMemberCommand<TMemberHandles, TRenderHandles>,
-                RenderSceneCommand<TMemberHandles, TRenderHandles>
+                RenderSceneMemberCommand<TMemberHandles, TRenderHandles>
             >(*this), ...);
 
             return true;

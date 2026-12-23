@@ -1,7 +1,7 @@
 module;
 
-#include <vector>
 #include <optional>
+#include <deque>
 
 export module helios.engine.rendering.renderPass:RenderPassScheduler;
 
@@ -17,20 +17,29 @@ export namespace helios::rendering {
 
         using RenderPassHandle = typename TRenderHandles::RenderPassHandle;
 
-        using EntityWorld = ecs::entity::EntityWorld;
-
         using RenderPassSchedule = RenderPassSchedule<TRenderHandles>;
 
-        EntityWorld& entityWorld_;
-
+        std::vector<RenderPassSchedule> renderPassSchedules_{};
 
     public:
 
-        explicit RenderPassScheduler(EntityWorld& entityWorld) : entityWorld_(entityWorld) {}
+        RenderPassScheduler() = default;
 
-        RenderPassSchedule beginSchedule() {
-            return RenderPassSchedule(*this, entityWorld_);
+        RenderPassScheduler(const RenderPassScheduler&) = default;
+        RenderPassScheduler& operator=(const RenderPassScheduler&) = default;
+
+        RenderPassScheduler(RenderPassScheduler&&) = delete;
+        RenderPassScheduler& operator=(RenderPassScheduler&&) = delete;
+
+        RenderPassSchedule& beginSchedule() {
+            return renderPassSchedules_.emplace_back(*this);
         }
+
+
+        [[nodiscard]] std::vector<RenderPassSchedule>& schedules() noexcept {
+            return renderPassSchedules_;
+        }
+
     };
 
 

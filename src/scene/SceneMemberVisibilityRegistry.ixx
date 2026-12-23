@@ -36,20 +36,8 @@ export namespace helios::engine::scene {
 
         using SceneMemberVisibilityContext = SceneMemberVisibilityContext<TMemberHandle, TRenderHandles>;
 
-        struct RenderTargetViewportSceneKey {
-            std::uint32_t a;
-            std::uint32_t b;
-            std::uint32_t c;
-
-            friend bool operator==(const RenderTargetViewportSceneKey&, const RenderTargetViewportSceneKey&) = default;
-        };
-
-        std::vector<RenderTargetViewportSceneKey> renderTargetViewportSceneKeys_;
-
         std::vector<std::vector<SceneMemberVisibilityContext>> visibilityContexts_;
         std::vector<std::vector<SceneMemberVisibilityContext>> culledContexts_;
-
-        std::vector<SceneRenderContext<TMemberHandle, TRenderHandles>> sceneRenderContexts_;
 
 
     public:
@@ -66,34 +54,7 @@ export namespace helios::engine::scene {
             for (auto& vec : culledContexts_) {
                 vec.reserve(HELIOS_DEFAULT_VISIBLE_MEMBER_CAPACITY);
             }
-           
-
-            sceneRenderContexts_.reserve(VIEWPORT_INITIAL_STORAGE_CAPACITY);
         }
-
-
-        /**
-         * @brief Adds a scene render context if it is not already present.
-         * @param context Render context to insert.
-         */
-        void addSceneRenderContext(SceneRenderContext<TMemberHandle, TRenderHandles>&& context) {
-
-            for (const auto& existingContext : sceneRenderContexts_) {
-                if (existingContext == context) {
-                    return;
-                }
-            }
-
-            sceneRenderContexts_.push_back(std::move(context));
-        }
-
-        /**
-         * @brief Returns all registered scene render contexts.
-         */
-        [[nodiscard]] std::span<const SceneRenderContext<TMemberHandle, TRenderHandles>> sceneRenderContexts() const noexcept {
-            return sceneRenderContexts_;
-        }
-
 
 
         /**
@@ -183,7 +144,6 @@ export namespace helios::engine::scene {
          * @brief Clears all accumulated render and visibility state.
          */
         void clear () {
-            sceneRenderContexts_.clear();
             for (auto& vec : visibilityContexts_) {
                 vec.clear();
             }

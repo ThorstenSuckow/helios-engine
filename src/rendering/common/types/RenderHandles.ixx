@@ -20,8 +20,7 @@ export namespace helios::rendering {
         typename TMeshHandle,
         typename TShaderMappingHandle,
         typename TInstanceBufferLayoutHandle,
-        typename TRenderPassHandle,
-        typename TShaderSetHandle
+        typename TRenderPassHandle
     >
     struct RenderHandles {
         using RenderTargetHandle = TRenderTargetHandle;

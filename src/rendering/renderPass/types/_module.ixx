@@ -6,5 +6,6 @@ export module helios.engine.rendering.renderPass.types;
 
 
 export import :RenderPass;
+export import :RenderPassBinding;
 export import :RenderPassType;
 export import :ShaderSet;

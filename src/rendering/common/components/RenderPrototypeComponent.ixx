@@ -8,6 +8,8 @@ export module helios.engine.rendering.common.components.RenderPrototypeComponent
 
 import helios.ecs;
 
+import helios.engine.rendering.renderPass.types;
+
 export namespace helios::engine::rendering::common::components {
 
     /**
@@ -20,19 +22,19 @@ export namespace helios::engine::rendering::common::components {
 
     class RenderPrototypeComponent {
 
-        using ShaderHandle = typename TRenderHandles::ShaderHandle;
+        using RenderPassBinding = helios::rendering::RenderPassBinding<TRenderHandles>;
+
         using MaterialHandle = typename TRenderHandles::MaterialHandle;
         using MeshHandle = typename TRenderHandles::MeshHandle;
         using TextureHandle = typename TRenderHandles::TextureHandle;
         using InstanceBufferLayoutHandle = typename TRenderHandles::InstanceBufferLayoutHandle;
 
-        ShaderHandle shaderHandle_{};
+        RenderPassBinding renderPassBinding_;
         MaterialHandle materialHandle_{};
         MeshHandle meshHandle_{};
         TextureHandle textureHandle_{};
         InstanceBufferLayoutHandle instanceBufferLayoutHandle_{};
 
-        using ShaderEntity = ecs::entity::Entity<ecs::entity::EntityManager<ShaderHandle>>;
         using MaterialEntity = ecs::entity::Entity<ecs::entity::EntityManager<MaterialHandle>>;
         using MeshEntity = ecs::entity::Entity<ecs::entity::EntityManager<MeshHandle>>;
         using TextureEntity = ecs::entity::Entity<ecs::entity::EntityManager<TextureHandle>>;
@@ -41,11 +43,11 @@ export namespace helios::engine::rendering::common::components {
     public:
 
         explicit RenderPrototypeComponent(
-            const ShaderHandle shaderHandle,
+            const RenderPassBinding renderPassBinding,
             const MaterialHandle materialHandle,
             const MeshHandle meshHandle
         )
-            : shaderHandle_(shaderHandle),
+            : renderPassBinding_(renderPassBinding),
               materialHandle_(materialHandle),
               meshHandle_(meshHandle) {}
 
@@ -63,8 +65,8 @@ export namespace helios::engine::rendering::common::components {
          *
          * @return Shader resource handle.
          */
-        [[nodiscard]] ShaderHandle shaderHandle() const noexcept {
-            return shaderHandle_;
+        [[nodiscard]] RenderPassBinding renderPassBinding() const noexcept {
+            return renderPassBinding_;
         }
 
         /**
@@ -106,10 +108,10 @@ export namespace helios::engine::rendering::common::components {
         /**
          * @brief Sets the shader handle.
          *
-         * @param shaderHandle Shader resource handle.
+         * @param renderPassBinding
          */
-        void setShaderHandle(const ShaderHandle shaderHandle) noexcept {
-            shaderHandle_ = shaderHandle;
+        void setRenderPassBinding(const RenderPassBinding renderPassBinding) noexcept {
+            renderPassBinding_ = renderPassBinding;
         }
 
         /**

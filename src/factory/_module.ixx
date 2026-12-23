@@ -6,7 +6,8 @@ export module helios.engine.factory;
 
 export import :RenderTarget;
 export import :RenderTargetFactory;
-export import :Camera;
+export import :PerspectiveCamera;
+export import :OrthographicCamera;
 export import :CameraFactory;
 export import :Scene;
 export import :SceneFactory;

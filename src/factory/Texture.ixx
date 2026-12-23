@@ -9,8 +9,6 @@ import helios.engine.core.components;
 
 import helios.engine.rendering.texture.components;
 
-import :RenderTarget;
-
 export namespace helios::engine::factory {
 
     template<typename TRenderHandles>
@@ -22,8 +20,6 @@ export namespace helios::engine::factory {
         using EntityManager = ecs::entity::EntityManager<TextureHandle>;
         using TextureEntity = ecs::entity::Entity<EntityManager>;
 
-        using TextureFromRenderTargetComponent = typename helios::rendering::TextureFromRenderTargetComponent<TRenderHandles>;
-
 
         TextureEntity entity_;
 
@@ -31,7 +27,6 @@ export namespace helios::engine::factory {
 
         explicit Texture(TextureEntity textureEntity)
         : entity_(textureEntity) {}
-
 
 
         [[nodiscard]] TextureEntity entity() const noexcept {
@@ -42,11 +37,6 @@ export namespace helios::engine::factory {
             return entity_.handle();
         }
 
-
-        void from(RenderTarget<TRenderHandles>& renderTarget) noexcept {
-            auto& cmp = entity_.template getOrAdd<TextureFromRenderTargetComponent>();
-            cmp.setTargetHandle(renderTarget.handle());
-        }
 
     };
 

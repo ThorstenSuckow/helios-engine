@@ -5,10 +5,12 @@ module;
 export module helios.engine.factory:Viewport;
 
 import :Scene;
-import :Camera;
+import :PerspectiveCamera;
+import :OrthographicCamera;
 
 import helios.ecs.entity;
 import helios.engine.rendering.common.components;
+import helios.engine.rendering.renderTarget.components;
 import helios.engine.rendering.common.types;
 import helios.engine.core.components;
 import helios.engine.spatial.components;
@@ -37,7 +39,7 @@ export namespace helios::engine::factory {
 
         using RenderTargetEntity = ecs::entity::Entity<ecs::entity::EntityManager<RenderTargetHandle>>;
 
-        using RenderTargetBindingComponent = helios::engine::rendering::common::components::RenderTargetBindingComponent<TRenderHandles>;
+        using RenderTargetBindingComponent = helios::rendering::RenderTargetBindingComponent<TRenderHandles>;
 
         using SceneBindingComponent = helios::engine::scene::components::SceneBindingComponent<TRenderHandles>;
         using CameraBindingComponent = helios::engine::scene::components::CameraBindingComponent<TRenderHandles>;
@@ -68,7 +70,16 @@ export namespace helios::engine::factory {
             return *this;
         }
 
-        Viewport& with(Camera<TRenderHandles>& camera) {
+        Viewport& with(PerspectiveCamera<TRenderHandles>& camera) {
+            return with<PerspectiveCamera<TRenderHandles>>(camera);
+        }
+
+        Viewport& with(OrthographicCamera<TRenderHandles>& camera) {
+            return with<OrthographicCamera<TRenderHandles>>(camera);
+        }
+
+        template<typename TCamera>
+        Viewport& with(TCamera& camera) {
             auto* viewportToSceneCmp = viewportEntity_.template get<SceneBindingComponent>();
             if (!viewportToSceneCmp) {
                 throw std::runtime_error("No scene specified for viewport. Call render(scene) before adding a camera.");
@@ -86,6 +97,7 @@ export namespace helios::engine::factory {
             cameraBinding.setTargetHandle(camera.handle());
             return *this;
         }
+
 
         Viewport& setRect(helios::math::vec4f rect) noexcept {
             auto& rectComp = viewportEntity_.template getOrAdd<RectComponent>();

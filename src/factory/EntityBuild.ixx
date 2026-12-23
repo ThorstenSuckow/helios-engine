@@ -42,6 +42,8 @@ import :VelocityProperty;
 import :InstanceBufferLayout;
 import :InstanceBufferLayoutFactory;
 
+import :RenderPass;
+
 export namespace helios::engine::factory {
 
     template<typename THandle, typename TRenderHandles>
@@ -57,6 +59,8 @@ export namespace helios::engine::factory {
         using RenderTarget = RenderTarget<TRenderHandles>;
 
         using MeshHandle = typename TRenderHandles::MeshHandle;
+
+        using RenderPass = RenderPass<TRenderHandles>;
 
         std::optional<Shader<TRenderHandles>> shader_ = std::nullopt;
         std::optional<Material<TRenderHandles>> material_ = std::nullopt;
@@ -124,8 +128,11 @@ export namespace helios::engine::factory {
         }
 
         EntityBuild&& withTexture(RenderTarget& renderTarget) noexcept {
-            texture_ = textureFactory_.createTexture();
-            texture_->from(renderTarget);
+            if (!renderTarget.texture()) {
+                assert(renderTarget.texture() && "RenderTarget must have a valid texture before using withTexture().");
+                return std::move(*this);
+            }
+            texture_ = *renderTarget.texture();
             return std::move(*this);
         }
 
@@ -163,7 +170,12 @@ export namespace helios::engine::factory {
             return entity_;
         }
 
-        EntityBuild&& makeRenderable(const bool instanced = false) noexcept {
+        EntityBuild&& withShader(Shader<TRenderHandles> shader) noexcept {
+            shader_ = shader;
+            return std::move(*this);
+        }
+
+        EntityBuild&& makeRenderable(const RenderPass& renderPass, const bool instanced = false) noexcept {
             auto shader = shader_ ? *shader_ : shaderFactory_.defaultShader(instanced, texture_ ? true : false);
 
             if (instanced && !instanceBufferLayout_) {
@@ -172,9 +184,10 @@ export namespace helios::engine::factory {
 
             Renderable::applyTo(
                 entity_,
+                renderPass,
                 shader,
-                *material_,
-                *mesh_,
+                material_,
+                mesh_,
                 texture_,
                 instanceBufferLayout_
             );

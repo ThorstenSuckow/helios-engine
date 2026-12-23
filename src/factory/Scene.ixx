@@ -2,7 +2,9 @@ module;
 
 export module helios.engine.factory:Scene;
 
-import :Camera;
+import :PerspectiveCamera;
+import :OrthographicCamera;
+
 import :CameraFactory;
 
 import helios.ecs.entity;
@@ -40,8 +42,15 @@ export namespace helios::engine::factory {
         : sceneEntity_(sceneEntity), ecsWorld_(ecsWorld) {}
 
 
-        Camera<TRenderHandles> addPerspectiveCamera(const float fovYRadians, const float aspectRatio) {
+        PerspectiveCamera<TRenderHandles> addPerspectiveCamera(const float fovYRadians, const float aspectRatio) {
             auto camera = CameraFactory(ecsWorld_).createPerspectiveCamera<TRenderHandles>(fovYRadians, aspectRatio);
+
+            camera.entity().template add<SceneBindingComponent>(sceneEntity_.handle());
+            return camera;
+        }
+
+        OrthographicCamera<TRenderHandles> addOrthographicCamera() {
+            auto camera = CameraFactory(ecsWorld_).createOrthographicCamera<TRenderHandles>();
 
             camera.entity().template add<SceneBindingComponent>(sceneEntity_.handle());
             return camera;

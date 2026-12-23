@@ -1,17 +1,22 @@
 module;
 
 #include <cstdint>
+#include <optional>
 
 export module helios.engine.factory:RenderTarget;
 
 import helios.ecs.entity;
 
+import helios.engine.rendering.renderTarget.components;
 import helios.engine.rendering.common.components;
 import helios.engine.spatial.components;
 import helios.engine.core.components;
 import helios.engine.rendering.common.types;
+import helios.engine.rendering.texture.components;
 
+import :TextureFactory;
 import :ViewportFactory;
+import :Texture;
 
 export namespace helios::engine::factory {
 
@@ -27,13 +32,25 @@ export namespace helios::engine::factory {
         using ClearComponent = helios::engine::rendering::common::components::ClearComponent;
         using ColorComponent = helios::engine::core::components::ColorComponent;
         using ClearFlags = helios::engine::rendering::common::types::ClearFlags;
+        using TextureBindingComponent = helios::rendering::TextureBindingComponent<TRenderHandles>;
         using Colors = helios::rendering::Colors;
+        using RequestRenderTargetIdComponent = helios::rendering::RequestRenderTargetIdComponent;
+        using RenderTargetBindingComponent = helios::rendering::RenderTargetBindingComponent<TRenderHandles>;
+
         RenderTargetEntity entity_;
 
         using Viewport = Viewport<TRenderHandles>;
 
+        using Texture = Texture<TRenderHandles>;
+
+
         ecs::entity::EntityWorld& ecsWorld_;
 
+        bool isWindowRenderTarget_ = false;
+
+        std::optional<RenderTargetHandle> renderTargetHandle_;
+
+        std::optional<Texture> texture_;
 
     public:
 
@@ -44,8 +61,15 @@ export namespace helios::engine::factory {
             const std::uint32_t height,
             const bool isWindowRenderTarget
         ) :
-          ecsWorld_(ecsWorld),
-          entity_(renderTargetEntity) {
+            ecsWorld_(ecsWorld),
+            entity_(renderTargetEntity),
+            isWindowRenderTarget_(isWindowRenderTarget) {
+
+            if (!isWindowRenderTarget) {
+                texture_ = TextureFactory<TRenderHandles>(ecsWorld_).createTexture();
+                texture_->entity().template add<RenderTargetBindingComponent>(entity_.handle());
+                entity_.template add<TextureBindingComponent>(texture_->handle());
+            }
 
             entity_.template add<Size2DComponent>(
                 helios::math::vec2f{static_cast<float>(width), static_cast<float>(height)});
@@ -74,6 +98,13 @@ export namespace helios::engine::factory {
             return entity_.handle();
         }
 
+        [[nodiscard]] std::optional<Texture> texture() const noexcept {
+            return texture_;
+        }
+
+        [[nodiscard]] bool isWindowRenderTarget() const noexcept {
+            return isWindowRenderTarget_;
+        }
     };
 
 }

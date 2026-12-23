@@ -30,7 +30,7 @@ export namespace helios::engine::factory {
 
         using RenderTargetEntity = ecs::entity::Entity<ecs::entity::EntityManager<typename TRenderHandles::RenderTargetHandle>>;
 
-        using RenderTargetBindingComponent = helios::engine::rendering::common::components::RenderTargetBindingComponent<TRenderHandles>;
+        using RenderTargetBindingComponent = helios::rendering::RenderTargetBindingComponent<TRenderHandles>;
 
         using RenderTargetFactory = RenderTargetFactory<TRenderHandles>;
         using RenderTarget = RenderTarget<TRenderHandles>;
@@ -96,7 +96,7 @@ export namespace helios::engine::factory {
             return renderTarget_.addViewport(rect);
         }
 
-        RenderTarget renderTarget() const noexcept {
+        [[nodiscard]] RenderTarget renderTarget() const noexcept {
             return renderTarget_;
         }
 
@@ -107,7 +107,6 @@ export namespace helios::engine::factory {
         TWindowHandle handle() const noexcept {
             return windowEntity_.handle();
         }
-
     };
 
 }

@@ -14,6 +14,9 @@ import helios.engine.rendering.shader;
 
 import helios.engine.core.components;
 
+import helios.math;
+
+
 import :RenderTargetFactory;
 import :Scene;
 import :SceneFactory;
@@ -26,6 +29,8 @@ import :ShaderFactory;
 import :EntityBuild;
 import :Material;
 import :MaterialFactory;
+import :RenderPassFactory;
+import :RenderPass;
 
 import :InstanceBufferLayoutFactory;
 
@@ -46,6 +51,8 @@ export namespace helios::engine::factory {
         using EntityWorld = helios::ecs::entity::EntityWorld;
         using MeshData = helios::engine::rendering::mesh::types::MeshData;
 ;
+        using RenderPass = RenderPass<TRenderHandles>;
+        using RenderTarget = RenderTarget<TRenderHandles>;
 
         EntityWorld& ecsWorld_;
         WindowFactory windowFactory_;
@@ -56,6 +63,8 @@ export namespace helios::engine::factory {
         MaterialFactory<TRenderHandles> materialFactory_;
         TextureFactory<TRenderHandles> textureFactory_;
         InstanceBufferLayoutFactory<TRenderHandles> instanceBufferLayoutFactory_;
+        RenderPassFactory<TRenderHandles> renderPassFactory_;
+
 
     public:
 
@@ -73,7 +82,9 @@ export namespace helios::engine::factory {
         shaderFactory_(ecsWorld),
         materialFactory_(ecsWorld),
         textureFactory_(ecsWorld),
-        instanceBufferLayoutFactory_(ecsWorld) {}
+        instanceBufferLayoutFactory_(ecsWorld),
+        renderPassFactory_(ecsWorld)
+        {}
 
         template<typename TWindowHandle>
         Window<TWindowHandle, TRenderHandles> createWindow(
@@ -85,18 +96,19 @@ export namespace helios::engine::factory {
         }
 
         template<typename TRenderTargetHandle>
-        RenderTarget<TRenderHandles> from(
+        RenderTarget createRenderTargetFrom(
             const Window<TRenderTargetHandle, TRenderHandles>& window
         ) {
             auto* sizeCmp = window.renderTarget().entity().template get<
                 spatial::components::Size2DComponent
             >();
 
-            assert(sizeCmp && "Window's render target must have a Size2DComponent");
+            assert(sizeCmp && "Window must have a Size2DComponent");
 
             return renderTargetFactory_.createRenderTarget(
                 static_cast<std::uint32_t>(sizeCmp->value()[0]),
-                static_cast<std::uint32_t>(sizeCmp->value()[1])
+                static_cast<std::uint32_t>(sizeCmp->value()[1]),
+                false
             );
 
         }
@@ -110,6 +122,10 @@ export namespace helios::engine::factory {
             return meshFactory_.template createMesh<TMesh>();
         }
 
+        Shader<TRenderHandles> defaultScreenShader() {
+            return shaderFactory_.defaultScreenShader();
+        }
+
 
         Shader<TRenderHandles> defaultShader(const bool instanced) {
             return shaderFactory_.defaultShader(instanced);
@@ -118,10 +134,43 @@ export namespace helios::engine::factory {
         template<typename THandle>
         EntityBuild<THandle, TRenderHandles> create() {
             return EntityBuild<THandle, TRenderHandles>(
-                ecsWorld_, shaderFactory_, materialFactory_, textureFactory_, meshFactory_, instanceBufferLayoutFactory_
+                ecsWorld_,
+                shaderFactory_,
+                materialFactory_,
+                textureFactory_,
+                meshFactory_,
+                instanceBufferLayoutFactory_
             );
         }
 
+        RenderPass createRenderPass(RenderTarget& out) {
+            return renderPassFactory_.createRenderPass( out);
+        }
+
+        template<typename TDrawHandle, typename TWindowHandle>
+        RenderPass createRenderPass(Window<TWindowHandle, TRenderHandles>& window, RenderTarget& in) {
+
+            auto renderTarget = window.renderTarget();
+            auto renderPass = createRenderPass(renderTarget);
+            auto scene = createScene();
+
+            auto camera = scene.addOrthographicCamera();
+            window
+                .addViewport({0.0F, 0.0F, 1.0F, 1.0F})
+                .setBackgroundColor(helios::rendering::Colors::Black)
+                .render(scene)
+                .with(camera);
+
+            create<TDrawHandle>().template
+               withMesh<Quad>()
+               .withShader(defaultScreenShader())
+               .withMaterial({.color = helios::rendering::Colors::Blue})
+               .withTexture(in)
+               .inScene(scene)
+               .makeRenderable(renderPass);
+
+            return renderPass;
+        }
     };
 
 }

@@ -2,6 +2,8 @@ module;
 
 #include <cassert>
 #include <optional>
+#include <exception>
+
 
 export module helios.engine.factory:Renderable;
 
@@ -10,12 +12,15 @@ import helios.engine.core;
 import helios.engine.spatial;
 
 import helios.engine.rendering.common.components;
+import helios.engine.rendering.renderPass.types;
 
 import :Shader;
 import :Mesh;
 import :Material;
 import :InstanceBufferLayout;
 import :Texture;
+import :RenderPass;
+
 
 export namespace helios::engine::factory {
 
@@ -31,23 +36,35 @@ export namespace helios::engine::factory {
         template<typename TRenderHandles>
         using RenderPrototypeComponent = helios::engine::rendering::common::components::RenderPrototypeComponent<TRenderHandles>;
 
+        template<typename TRenderHandles>
+        using RenderPass = RenderPass<TRenderHandles>;
+
+        template<typename TRenderHandles>
+        using RenderPassBinding = helios::rendering::RenderPassBinding<TRenderHandles>;
+
     public:
 
         template<typename THandle, typename TRenderHandles>
         static void applyTo(
             Entity<THandle>& entity,
-            Shader<TRenderHandles>& shader,
-            Material<TRenderHandles>& material,
-            Mesh<TRenderHandles>& mesh,
-            std::optional<Texture<TRenderHandles>>& texture,
-            std::optional<InstanceBufferLayout<TRenderHandles>>& instanceBufferLayout
+            const RenderPass<TRenderHandles>& renderPass,
+            const Shader<TRenderHandles>& shader,
+            const std::optional<Material<TRenderHandles>> material,
+            const std::optional<Mesh<TRenderHandles>> mesh,
+            const std::optional<Texture<TRenderHandles>> texture,
+            const std::optional<InstanceBufferLayout<TRenderHandles>> instanceBufferLayout
         ) noexcept {
 
             entity.template add<WorldTransformComponent>(1.0f);
 
+            if (!material || !mesh) {
+                assert(material && "Material must be provided when making an entity renderable.");
+                assert(mesh && "Mesh must be provided when making an entity renderable.");
+                std::terminate();
+            }
 
             auto& cmp = entity.template add<RenderPrototypeComponent<TRenderHandles>>(
-                shader.handle(), material.handle(), mesh.handle()
+                RenderPassBinding<TRenderHandles>(renderPass.handle(), shader.handle()), material->handle(), mesh->handle()
             );
 
             if (texture) {

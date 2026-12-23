@@ -1,13 +1,12 @@
 module;
 
-#include <optional>
-
 export module helios.engine.factory:RenderPassFactory;
 
 import helios.ecs.entity.EntityWorld;
 import :RenderPass;
 
-import :TextureFactory;
+import :RenderTarget;
+import :SceneFactory;
 
 export namespace helios::engine::factory {
 
@@ -21,7 +20,8 @@ export namespace helios::engine::factory {
         using RenderPassHandle = typename TRenderHandles::RenderPassHandle;
 
         using RenderPass = RenderPass<TRenderHandles>;
-        using Texture = Texture<TRenderHandles>;
+
+        using RenderTarget = RenderTarget<TRenderHandles>;
 
         EntityWorld& ecsWorld_;
     public:
@@ -35,13 +35,12 @@ export namespace helios::engine::factory {
         : ecsWorld_(ecsWorld) {}
 
 
-        RenderPass createRenderPass(std::optional<Texture> in, Texture& out) {
+        RenderPass createRenderPass(RenderTarget& out) {
             auto entity = ecsWorld_.add<RenderPassHandle>();
             entity.setActive(true);
 
-            return RenderPass(entity, in, out);
+            return RenderPass(entity, out);
         }
-
 
     };
 

@@ -25,7 +25,7 @@ import helios.engine.rendering.common.types;
 
 import helios.engine.rendering.common.types;
 
-import helios.engine.rendering.common.components.RenderTargetBindingComponent;
+import helios.engine.rendering.renderTarget.components;
 
 import helios.engine.spatial.components;
 
@@ -82,14 +82,12 @@ export namespace helios::engine::scene::systems {
         using SceneMemberVisibilityContext = SceneMemberVisibilityContext<TMemberHandle, TRenderHandles>;
         using RenderSceneMemberCommand = RenderSceneMemberCommand<TMemberHandle, TRenderHandles>;
         using SceneMemberRenderContext = SceneMemberRenderContext<TMemberHandle, TRenderHandles>;
-        using RenderSceneCommand = RenderSceneCommand<TMemberHandle, TRenderHandles>;
         using RenderPrototypeComponent = RenderPrototypeComponent<TRenderHandles>;
 
         using InstanceBufferLayoutHandle = typename TRenderHandles::InstanceBufferLayoutHandle;
 
 
         using CommandBuffer = ecs::command::TypedCommandBuffer<
-            RenderSceneCommand,
             RenderSceneMemberCommand
         >;
 
@@ -132,13 +130,14 @@ export namespace helios::engine::scene::systems {
 
                     cmdBuffer.template add<RenderSceneMemberCommand>(SceneMemberRenderContext{
                         memberContext.memberHandle,
+                        renderPrototype->renderPassBinding().renderPassHandle(),
                         renderTargetHandle,
                         viewportHandle,
                         sceneHandle,
                         renderPrototype->meshHandle(),
                         renderPrototype->textureHandle(),
                         renderPrototype->materialHandle(),
-                        renderPrototype->shaderHandle(),
+                        renderPrototype->renderPassBinding().shaderHandle(),
                         renderPrototype->instanceBufferLayoutHandle(),
                         std::move(memberContext.drawData)
                     });
@@ -167,15 +166,7 @@ export namespace helios::engine::scene::systems {
             CommandBuffer& cmdBuffer,
             const SceneMemberVisibilityRegistry& visibilityRegistry) noexcept {
 
-            for (auto sceneRenderContexts = visibilityRegistry.sceneRenderContexts();
-                auto& sceneRenderContext : sceneRenderContexts) {
-                cmdBuffer.template add<RenderSceneCommand>(
-                    sceneRenderContext
-                );
-            }
-
             const auto members = visibilityRegistry.visibleMembers();
-
             dispatchRenderCommands(query, members, cmdBuffer);
         }
 

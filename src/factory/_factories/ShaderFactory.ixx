@@ -30,6 +30,8 @@ export namespace helios::engine::factory {
         std::optional<Shader<TRenderHandles>> defaultInstancedShader_;
         std::optional<Shader<TRenderHandles>> defaultInstancedTexturedShader_;
         std::optional<Shader<TRenderHandles>> defaultScreenShader_;
+        std::optional<Shader<TRenderHandles>> defaultBlurXShader_;
+        std::optional<Shader<TRenderHandles>> defaultBlurYShader_;
 
 
     public:
@@ -40,6 +42,73 @@ export namespace helios::engine::factory {
         ShaderFactory& operator=(ShaderFactory&&) = delete;
 
         explicit ShaderFactory (EntityWorld& ecsWorld) : ecsWorld_(ecsWorld) {}
+
+
+        Shader<TRenderHandles> defaultBlurXShader() {
+            return defaultBlurShader(true);
+        }
+
+        Shader<TRenderHandles> defaultBlurYShader() {
+            return defaultBlurShader(false);
+        }
+
+        Shader<TRenderHandles> defaultBlurShader(bool isHorizontal = false) {
+
+            using namespace helios::engine::rendering::shader::types;
+            using namespace helios::engine::rendering::shader::assets;
+            using namespace helios::engine::rendering::vertexInput::types;
+
+            defaultScreenShader();
+
+            if (isHorizontal && defaultBlurXShader_) {
+                return defaultBlurXShader_.value();
+            }
+
+            if (!isHorizontal && defaultBlurYShader_) {
+                return defaultBlurYShader_.value();
+            }
+
+
+            auto entity = ecsWorld_.add<ShaderHandle>();
+            entity.setActive(true);
+
+            auto shader = Shader<TRenderHandles>(
+                ecsWorld_,
+                entity,
+                defaultScreenVertexShader(),
+                defaultBlurFragmentShader(isHorizontal)
+            );
+
+            shader.addAttributeMapping(AttributeMapping{
+                  .semantics = VertexAttributeSemantics::Position,
+                  .name = "position",
+                  .location= 0
+              });
+
+            shader.addAttributeMapping(AttributeMapping{
+               .semantics = VertexAttributeSemantics::Normal,
+               .name = "normal",
+               .location= 1
+            });
+
+            shader.addAttributeMapping(AttributeMapping{
+               .semantics = VertexAttributeSemantics::TextureCoordinates,
+               .name = "texCoords",
+               .location= 2
+            });
+
+            shader.template addUniformMapping<UniformScope::Material>(
+                UniformMapping{UniformSemantics::ColorTexture, "colorTexture"});
+
+            if (isHorizontal) {
+                defaultBlurXShader_ = shader;
+            } else {
+                defaultBlurYShader_ = shader;
+            }
+
+            return shader;
+        }
+
 
 
         Shader<TRenderHandles> defaultScreenShader() {

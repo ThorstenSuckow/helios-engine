@@ -11,6 +11,7 @@ export import :OrthographicCamera;
 export import :CameraFactory;
 export import :Scene;
 export import :SceneFactory;
+export import :ShaderFactory;
 export import :Viewport;
 export import :ViewportFactory;
 export import :Window;

@@ -8,3 +8,4 @@ export module helios.engine.rendering.shader.assets;
 export import :DefaultFragmentShader;
 export import :DefaultVertexShader;
 export import :DefaultScreenVertexShader;
+export import :DefaultBlurFragmentShader;

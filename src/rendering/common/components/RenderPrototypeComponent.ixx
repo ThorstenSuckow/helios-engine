@@ -27,12 +27,14 @@ export namespace helios::engine::rendering::common::components {
         using MaterialHandle = typename TRenderHandles::MaterialHandle;
         using MeshHandle = typename TRenderHandles::MeshHandle;
         using TextureHandle = typename TRenderHandles::TextureHandle;
+        using TextureSetHandle = typename TRenderHandles::TextureSetHandle;
         using InstanceBufferLayoutHandle = typename TRenderHandles::InstanceBufferLayoutHandle;
 
         RenderPassBinding renderPassBinding_;
         MaterialHandle materialHandle_{};
         MeshHandle meshHandle_{};
         TextureHandle textureHandle_{};
+        TextureSetHandle textureSetHandle_{};
         InstanceBufferLayoutHandle instanceBufferLayoutHandle_{};
 
         using MaterialEntity = ecs::entity::Entity<ecs::entity::EntityManager<MaterialHandle>>;
@@ -88,6 +90,16 @@ export namespace helios::engine::rendering::common::components {
         }
 
         /**
+         * @brief Returns the texture set handle.
+         *
+         * @return Texture set resource handle.
+         */
+        [[nodiscard]] TextureSetHandle textureSetHandle() const noexcept {
+            return textureSetHandle_;
+        }
+
+
+        /**
          * @brief Returns the instance layout handle.
          *
          * @return Instance layout resource handle.
@@ -130,6 +142,15 @@ export namespace helios::engine::rendering::common::components {
          */
         void setTextureHandle(const TextureHandle textureHandle) noexcept {
             textureHandle_ = textureHandle;
+        }
+
+        /**
+         * @brief Sets the texture handle.
+         *
+         * @param textureHandle Texture resource handle.
+         */
+        void setTextureSetHandle(const TextureSetHandle textureSetHandle) noexcept {
+            textureSetHandle_ = textureSetHandle;
         }
 
 

@@ -25,7 +25,8 @@ import :MeshFactory;
 import :Material;
 import :MaterialFactory;
 
-import :Texture;
+
+import :TextureSet;
 import :TextureFactory;
 
 import :MotionBehavior;
@@ -62,9 +63,14 @@ export namespace helios::engine::factory {
 
         using RenderPass = RenderPass<TRenderHandles>;
 
+        template<std::size_t TTextureCount>
+        using TextureSet = TextureSet<TRenderHandles, TTextureCount>;
+
+        using TextureSetHandle = typename TRenderHandles::TextureSetHandle;
+
         std::optional<Shader<TRenderHandles>> shader_ = std::nullopt;
         std::optional<Material<TRenderHandles>> material_ = std::nullopt;
-        std::optional<Texture<TRenderHandles>> texture_ = std::nullopt;
+        std::optional<TextureSetHandle> textureSetHandle_ = std::nullopt;
         std::optional<Mesh<TRenderHandles>> mesh_ = std::nullopt;
         std::optional<InstanceBufferLayout<TRenderHandles>> instanceBufferLayout_ = std::nullopt;
 
@@ -127,12 +133,9 @@ export namespace helios::engine::factory {
             return std::move(*this);
         }
 
-        EntityBuild&& withTexture(RenderTarget& renderTarget) noexcept {
-            if (!renderTarget.texture()) {
-                assert(renderTarget.texture() && "RenderTarget must have a valid texture before using withTexture().");
-                return std::move(*this);
-            }
-            texture_ = *renderTarget.texture();
+        template<std::size_t TTextureCount>
+        EntityBuild&& withTextureSet(TextureSet<TTextureCount>&& textureSet) noexcept {
+            textureSetHandle_ = textureSet.handle();
             return std::move(*this);
         }
 
@@ -176,7 +179,7 @@ export namespace helios::engine::factory {
         }
 
         EntityBuild&& makeRenderable(const RenderPass& renderPass, const bool instanced = false) noexcept {
-            auto shader = shader_ ? *shader_ : shaderFactory_.defaultShader(instanced, texture_ ? true : false);
+            auto shader = shader_ ? *shader_ : shaderFactory_.defaultShader(instanced, textureSetHandle_ ? true : false);
 
             if (instanced && !instanceBufferLayout_) {
                 (void)std::move(*this).template withInstanceBufferLayout<rendering::common::types::DrawData>();
@@ -188,7 +191,7 @@ export namespace helios::engine::factory {
                 shader,
                 material_,
                 mesh_,
-                texture_,
+                textureSetHandle_,
                 instanceBufferLayout_
             );
 

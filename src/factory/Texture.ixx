@@ -1,6 +1,10 @@
 module;
 
 
+#include <optional>
+#include <exception>
+#include <cassert>
+
 export module helios.engine.factory:Texture;
 
 import helios.ecs.entity;
@@ -21,20 +25,30 @@ export namespace helios::engine::factory {
         using TextureEntity = ecs::entity::Entity<EntityManager>;
 
 
-        TextureEntity entity_;
+        std::optional<TextureEntity> entity_;
 
     public:
+
+        Texture() = default;
 
         explicit Texture(TextureEntity textureEntity)
         : entity_(textureEntity) {}
 
 
         [[nodiscard]] TextureEntity entity() const noexcept {
-            return entity_;
+            if (!entity_) {
+                assert(false && "Texture entity is not initialized.");
+                std::terminate();
+            }
+            return entity_.value();
         }
 
         [[nodiscard]] TextureHandle handle() const noexcept {
-            return entity_.handle();
+            if (!entity_) {
+                assert(false && "Texture entity is not initialized.");
+                std::terminate();
+            }
+            return entity_.value().handle();
         }
 
 

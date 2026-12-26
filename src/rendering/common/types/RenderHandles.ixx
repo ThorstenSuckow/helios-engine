@@ -17,6 +17,7 @@ export namespace helios::rendering {
         typename TShaderHandle,
         typename TMaterialHandle,
         typename TTextureHandle,
+        typename TTextureSetHandle,
         typename TMeshHandle,
         typename TShaderMappingHandle,
         typename TInstanceBufferLayoutHandle,
@@ -26,6 +27,7 @@ export namespace helios::rendering {
         using RenderTargetHandle = TRenderTargetHandle;
         using ViewportHandle = TViewportHandle;
         using TextureHandle = TTextureHandle;
+        using TextureSetHandle = TTextureSetHandle;
         using ShaderHandle = TShaderHandle;
         using MaterialHandle = TMaterialHandle;
         using MeshHandle = TMeshHandle;

@@ -16,6 +16,8 @@ import helios.engine.core.components;
 
 import helios.math;
 
+import :TextureSet;
+import :TextureSetFactory;
 
 import :RenderTargetFactory;
 import :Scene;
@@ -56,6 +58,7 @@ export namespace helios::engine::factory {
 
         EntityWorld& ecsWorld_;
         WindowFactory windowFactory_;
+        TextureSetFactory<TRenderHandles> textureSetFactory_;
         RenderTargetFactory<TRenderHandles> renderTargetFactory_;
         SceneFactory sceneFactory_;
         MeshFactory<TRenderHandles> meshFactory_;
@@ -76,6 +79,7 @@ export namespace helios::engine::factory {
         explicit Factory (EntityWorld& ecsWorld) :
         ecsWorld_(ecsWorld),
         windowFactory_(ecsWorld),
+        textureSetFactory_(ecsWorld),
         renderTargetFactory_(ecsWorld),
         sceneFactory_(ecsWorld),
         meshFactory_(ecsWorld),
@@ -147,8 +151,20 @@ export namespace helios::engine::factory {
             return renderPassFactory_.createRenderPass( out);
         }
 
-        template<typename TDrawHandle, typename TWindowHandle>
-        RenderPass createRenderPass(Window<TWindowHandle, TRenderHandles>& window, RenderTarget& in) {
+        template<typename ... TTextures>
+        TextureSet<TRenderHandles, sizeof...(TTextures)> createTextureSet(TTextures&& ...textures) {
+
+            auto textureSet = textureSetFactory_.template createTextureSet<sizeof...(TTextures)>();
+
+            (textureSet.add(std::forward<TTextures>(textures)), ...);
+
+            return textureSet;
+        }
+
+        template<typename TDrawHandle, typename TWindowHandle, std::size_t TTextureCount>
+        RenderPass createRenderPass(
+            Window<TWindowHandle, TRenderHandles>& window,
+            TextureSet<TRenderHandles, TTextureCount>&& textureSet) {
 
             auto renderTarget = window.renderTarget();
             auto renderPass = createRenderPass(renderTarget);
@@ -165,8 +181,8 @@ export namespace helios::engine::factory {
                withMesh<Quad>()
                .withShader(defaultScreenShader())
                .withMaterial({.color = helios::rendering::Colors::Blue})
-               .withTexture(in)
                .inScene(scene)
+               .withTextureSet(std::move(textureSet))
                .makeRenderable(renderPass);
 
             return renderPass;

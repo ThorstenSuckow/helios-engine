@@ -23,6 +23,8 @@ export import :EntityBuild;
 export import :Material;
 export import :MaterialFactory;
 export import :Texture;
+export import :TextureSet;
+export import :TextureSetFactory;
 export import :TextureFactory;
 export import :MotionBehavior;
 export import :BoundsProperty;

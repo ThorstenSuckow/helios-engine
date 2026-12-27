@@ -18,24 +18,28 @@ namespace {
             uniform bool isHorizonal = false;
         #endif
 
-        uniform float weight[5] = float[] (0.2270270270, 0.1945945946, 0.1216216216, 0.0540540541, 0.0162162162);
+        const float weight[5] = float[] (0.2270270270, 0.1945945946, 0.1216216216, 0.0540540541, 0.0162162162);
 
-        uniform sampler2D colorTexture;
+        uniform sampler2D inputTexture0;
 
-        void main() {
-            vec2 texOffset = 1.0 / textureSize(colorTexture, 0); // gets size of single texel
-            vec3 result = texture(colorTexture, TexCoords).rgb * weight[0]; // current fragment's contribution
+        vec3 blur (vec3 result) {
+            vec2 texOffset = 1.0 / textureSize(inputTexture0, 0); // gets size of single texel
             if (isHorizonal) {
                 for(int i = 1; i < 5; ++i) {
-                    result += texture(colorTexture, TexCoords + vec2(texOffset.x * i, 0.0)).rgb * weight[i];
-                    result += texture(colorTexture, TexCoords - vec2(texOffset.x * i, 0.0)).rgb * weight[i];
+                    result += texture(inputTexture0, TexCoords + vec2(texOffset.x * i, 0.0)).rgb * weight[i];
+                    result += texture(inputTexture0, TexCoords - vec2(texOffset.x * i, 0.0)).rgb * weight[i];
                 }
             } else {
                 for(int i = 1; i < 5; ++i) {
-                    result += texture(colorTexture, TexCoords + vec2(0.0, texOffset.y * i)).rgb * weight[i];
-                    result += texture(colorTexture, TexCoords - vec2(0.0, texOffset.y * i)).rgb * weight[i];
+                    result += texture(inputTexture0, TexCoords + vec2(0.0, texOffset.y * i)).rgb * weight[i];
+                    result += texture(inputTexture0, TexCoords - vec2(0.0, texOffset.y * i)).rgb * weight[i];
                 }
             }
+            return result;
+            }
+
+        void main() {
+            vec3 result = blur(texture(inputTexture0, TexCoords).rgb * weight[0]);
 
             FragColor = vec4(result, 1.0);
         }

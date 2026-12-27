@@ -14,13 +14,30 @@ namespace {
 
         uniform vec4 color;
 
-        uniform sampler2D colorTexture;
+#ifdef HELIOS_USE_INPUT_TEXTURE_0
+        uniform sampler2D inputTexture0;
+#endif
+
+#ifdef HELIOS_USE_INPUT_TEXTURE_1
+        uniform sampler2D inputTexture1;
+#endif
+
 
         void main() {
-#ifdef HELIOS_USE_TEXTURE
-            FragColor = texture(colorTexture, TexCoords);
+
+#if defined(HELIOS_USE_INPUT_TEXTURE_0) && defined(HELIOS_USE_INPUT_TEXTURE_1)
+
+    vec4 background  = texture(inputTexture0, TexCoords);
+    vec4 foreground = texture(inputTexture1, TexCoords);
+
+    FragColor = vec4(background.rgb * 1.4 + foreground.rgb, 1.0);
+
+#elif defined(HELIOS_USE_INPUT_TEXTURE_0)
+    FragColor = texture(inputTexture0, TexCoords);
+#elif defined(HELIOS_USE_INPUT_TEXTURE_1)
+    FragColor = texture(inputTexture1, TexCoords);
 #else
-            FragColor = color;
+    FragColor = color;
 #endif
         }
 
@@ -36,12 +53,13 @@ namespace {
 export namespace helios::engine::rendering::shader::assets {
 
 
-    constexpr std::string defaultFragmentShader(const bool useTexture) {
+    constexpr std::string defaultFragmentShader(const std::size_t textureCount) {
         auto source = std::string{DefaultFragmentShader};
 
-        if (useTexture) {
-            source.insert(insertPos + 1 , "\n#define HELIOS_USE_TEXTURE 1\n");
+        for (std::size_t i = 0; i < textureCount; ++i) {
+            source.insert(insertPos + 1 , "\n#define HELIOS_USE_INPUT_TEXTURE_" + std::to_string(i) + " 1\n");
         }
+
         return source;
     }
 

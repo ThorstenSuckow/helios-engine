@@ -42,7 +42,7 @@ export namespace helios::engine::scene::types {
         typename TRenderHandles::MeshHandle meshHandle;
 
         /** @brief Texture resource handle to apply. */
-        typename TRenderHandles::TextureHandle textureHandle;
+        typename TRenderHandles::TextureSetHandle textureSetHandle;
 
         /** @brief Material resource handle to apply. */
         typename TRenderHandles::MaterialHandle materialHandle;

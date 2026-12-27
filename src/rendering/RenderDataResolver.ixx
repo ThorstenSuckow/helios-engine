@@ -33,7 +33,7 @@ export namespace helios::engine::rendering {
             virtual std::optional<RenderData> resolveViewportData(EcsDataContainer& ecsDataContainer, EntityHandleValue viewportHandleValue) noexcept = 0;
             virtual std::optional<RenderData> resolveMaterialData(EcsDataContainer& ecsDataContainer, EntityHandleValue materialHandleValue) noexcept = 0;
             virtual std::optional<RenderData> resolveMeshData(EcsDataContainer& ecsDataContainer, EntityHandleValue meshHandleValue) noexcept = 0;
-            virtual std::optional<RenderData> resolveTextureData(EcsDataContainer& ecsDataContainer, EntityHandleValue textureHandleValue) noexcept = 0;
+            virtual std::optional<RenderData> resolveTextureSetData(EcsDataContainer& ecsDataContainer, EntityHandleValue textureSetHandleValue) noexcept = 0;
             virtual std::optional<RenderData> resolveShaderData(EcsDataContainer& ecsDataContainer, EntityHandleValue shaderHandleValue) noexcept = 0;
 
 
@@ -46,7 +46,7 @@ export namespace helios::engine::rendering {
             using RenderTargetHandleType = TConcreteDataResolver::RenderTargetHandle;
             using MaterialHandleType = TConcreteDataResolver::MaterialHandle;
             using MeshHandleType = TConcreteDataResolver::MeshHandle;
-            using TextureHandleType = TConcreteDataResolver::TextureHandle;
+            using TextureSetHandleType = TConcreteDataResolver::TextureSetHandle;
             using ShaderHandleType = TConcreteDataResolver::ShaderHandle;
             using ViewportHandleType = TConcreteDataResolver::ViewportHandle;
 
@@ -119,9 +119,9 @@ export namespace helios::engine::rendering {
                 return std::nullopt;
             }
 
-            std::optional<RenderData> resolveTextureData(EcsDataContainer& ecsDataContainer, EntityHandleValue textureHandleValue) noexcept override {
-                auto handle = textureHandleValue.get<TextureHandleType>();
-                auto data = EcsDataContainerFunctionInvoker::invoke<&TConcreteDataResolver::resolveTextureData>(
+            std::optional<RenderData> resolveTextureSetData(EcsDataContainer& ecsDataContainer, EntityHandleValue textureSetHandleValue) noexcept override {
+                auto handle = textureSetHandleValue.get<TextureSetHandleType>();
+                auto data = EcsDataContainerFunctionInvoker::invoke<&TConcreteDataResolver::resolveTextureSetData>(
                     dataResolver_,
                     ecsDataContainer,
                     handle
@@ -171,8 +171,8 @@ export namespace helios::engine::rendering {
             return model_->resolveMeshData(ecsDataContainer, meshHandleValue);
         }
 
-        std::optional<RenderData> resolveTextureData(EcsDataContainer& ecsDataContainer, EntityHandleValue textureHandleValue) noexcept {
-            return model_->resolveTextureData(ecsDataContainer, textureHandleValue);
+        std::optional<RenderData> resolveTextureSetData(EcsDataContainer& ecsDataContainer, EntityHandleValue textureSetHandleValue) noexcept {
+            return model_->resolveTextureSetData(ecsDataContainer, textureSetHandleValue);
         }
 
         std::optional<RenderData> resolveShaderData(EcsDataContainer& ecsDataContainer, EntityHandleValue shaderHandleValue) noexcept {

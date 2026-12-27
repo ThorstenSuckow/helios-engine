@@ -135,7 +135,7 @@ export namespace helios::engine::scene::systems {
                         viewportHandle,
                         sceneHandle,
                         renderPrototype->meshHandle(),
-                        renderPrototype->textureHandle(),
+                        renderPrototype->textureSetHandle(),
                         renderPrototype->materialHandle(),
                         renderPrototype->renderPassBinding().shaderHandle(),
                         renderPrototype->instanceBufferLayoutHandle(),

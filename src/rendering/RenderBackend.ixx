@@ -41,8 +41,8 @@ export namespace helios::engine::rendering {
             virtual void beginShaderBatch(const RenderData& renderData) noexcept = 0;
             virtual void endShaderBatch() noexcept = 0;
 
-            virtual void beginTextureBatch(const RenderData& renderData) noexcept = 0;
-            virtual void endTextureBatch() noexcept = 0;
+            virtual void beginTextureSetBatch(const RenderData& renderData) noexcept = 0;
+            virtual void endTextureSetBatch() noexcept = 0;
 
             virtual void beginMaterialBatch(const RenderData& renderData) noexcept = 0;
             virtual void endMaterialBatch() noexcept = 0;
@@ -101,13 +101,13 @@ export namespace helios::engine::rendering {
                 concreteBackend_.endShaderBatch();
             }
             
-            void beginTextureBatch(const RenderData& renderData) noexcept override {
-                using traits = helios::core::common::traits::FunctionSignatureTraits<decltype(&TConcreteBackend::beginTextureBatch)>;
+            void beginTextureSetBatch(const RenderData& renderData) noexcept override {
+                using traits = helios::core::common::traits::FunctionSignatureTraits<decltype(&TConcreteBackend::beginTextureSetBatch)>;
                 using TargetType = typename traits::template UnqualifiedArgumentType<0>;
-                concreteBackend_.beginTextureBatch(renderData.get<TargetType>());
+                concreteBackend_.beginTextureSetBatch(renderData.get<TargetType>());
             }
-            void endTextureBatch() noexcept override {
-                concreteBackend_.endTextureBatch();
+            void endTextureSetBatch() noexcept override {
+                concreteBackend_.endTextureSetBatch();
             }
             
             void beginMaterialBatch(const RenderData& renderData) noexcept override {
@@ -186,11 +186,11 @@ export namespace helios::engine::rendering {
             model_->endShaderBatch();
         }
 
-        void beginTextureBatch(const RenderData& renderData) noexcept {
-            model_->beginTextureBatch(renderData);
+        void beginTextureSetBatch(const RenderData& renderData) noexcept {
+            model_->beginTextureSetBatch(renderData);
         }
-        void endTextureBatch() noexcept {
-            model_->endTextureBatch();
+        void endTextureSetBatch() noexcept {
+            model_->endTextureSetBatch();
         }
 
         void beginMaterialBatch(const RenderData& renderData) noexcept {

@@ -26,21 +26,14 @@ export namespace helios::engine::rendering::common::components {
 
         using MaterialHandle = typename TRenderHandles::MaterialHandle;
         using MeshHandle = typename TRenderHandles::MeshHandle;
-        using TextureHandle = typename TRenderHandles::TextureHandle;
         using TextureSetHandle = typename TRenderHandles::TextureSetHandle;
         using InstanceBufferLayoutHandle = typename TRenderHandles::InstanceBufferLayoutHandle;
 
         RenderPassBinding renderPassBinding_;
         MaterialHandle materialHandle_{};
         MeshHandle meshHandle_{};
-        TextureHandle textureHandle_{};
         TextureSetHandle textureSetHandle_{};
         InstanceBufferLayoutHandle instanceBufferLayoutHandle_{};
-
-        using MaterialEntity = ecs::entity::Entity<ecs::entity::EntityManager<MaterialHandle>>;
-        using MeshEntity = ecs::entity::Entity<ecs::entity::EntityManager<MeshHandle>>;
-        using TextureEntity = ecs::entity::Entity<ecs::entity::EntityManager<TextureHandle>>;
-        using InstanceBufferLayoutEntity = ecs::entity::Entity<ecs::entity::EntityManager<InstanceBufferLayoutHandle>>;
 
     public:
 
@@ -78,15 +71,6 @@ export namespace helios::engine::rendering::common::components {
          */
         [[nodiscard]] MaterialHandle materialHandle() const noexcept {
             return materialHandle_;
-        }
-
-        /**
-         * @brief Returns the texture handle.
-         *
-         * @return Texture resource handle.
-         */
-        [[nodiscard]] TextureHandle textureHandle() const noexcept {
-            return textureHandle_;
         }
 
         /**
@@ -135,14 +119,6 @@ export namespace helios::engine::rendering::common::components {
             materialHandle_ = materialHandle;
         }
 
-        /**
-         * @brief Sets the texture handle.
-         *
-         * @param textureHandle Texture resource handle.
-         */
-        void setTextureHandle(const TextureHandle textureHandle) noexcept {
-            textureHandle_ = textureHandle;
-        }
 
         /**
          * @brief Sets the texture handle.

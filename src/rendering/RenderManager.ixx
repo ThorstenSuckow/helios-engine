@@ -70,6 +70,7 @@ export namespace helios::engine::rendering {
         using ViewportHandle = TRenderHandles::ViewportHandle;
         using SceneHandle = TRenderHandles::SceneHandle;
         using TextureHandle = TRenderHandles::TextureHandle;
+        using TextureSetHandle = TRenderHandles::TextureSetHandle;
         using MaterialHandle = TRenderHandles::MaterialHandle;
         using ShaderHandle = TRenderHandles::ShaderHandle;
         using ShaderMappingHandle = TRenderHandles::ShaderMappingHandle;
@@ -204,12 +205,12 @@ export namespace helios::engine::rendering {
         /**
          * @brief Groups material batches for one texture.
          */
-        struct TextureBatch {
+        struct TextureSetBatch {
             bool isActive{false};
-            TextureHandle handle;
+            TextureSetHandle handle;
             std::vector<MaterialBatch> batches;
             std::vector<std::size_t> activeBatchIndices;
-            TextureBatch(){batches.reserve(MATERIAL_INITIAL_STORAGE_CAPACITY);}
+            TextureSetBatch(){batches.reserve(MATERIAL_INITIAL_STORAGE_CAPACITY);}
             [[nodiscard]] MaterialBatch& getOrAdd(MaterialHandle hnd) {
                 return addToBatch(hnd, batches, activeBatchIndices);
             }
@@ -224,10 +225,10 @@ export namespace helios::engine::rendering {
         struct ShaderBatch {
             bool isActive{false};
             ShaderHandle handle;
-            std::vector<TextureBatch> batches;
+            std::vector<TextureSetBatch> batches;
             std::vector<std::size_t> activeBatchIndices;
             ShaderBatch(){batches.reserve(TEXTURE_INITIAL_STORAGE_CAPACITY);}
-            [[nodiscard]] TextureBatch& getOrAdd(TextureHandle hnd) {
+            [[nodiscard]] TextureSetBatch& getOrAdd(TextureSetHandle hnd) {
                 return addToBatch(hnd, batches, activeBatchIndices);
             }
             void clear() {
@@ -440,8 +441,8 @@ export namespace helios::engine::rendering {
             auto& renderTargetBatch = renderPassBatch.batch;
             auto& viewportBatch = renderTargetBatch.getOrAdd(renderContext.viewportHandle);
             auto& shaderBatch = viewportBatch.getOrAdd(renderContext.shaderHandle);
-            auto& textureBatch = shaderBatch.getOrAdd(renderContext.textureHandle);
-            auto& materialBatch = textureBatch.getOrAdd(renderContext.materialHandle);
+            auto& textureSetBatch = shaderBatch.getOrAdd(renderContext.textureSetHandle);
+            auto& materialBatch = textureSetBatch.getOrAdd(renderContext.materialHandle);
             auto& meshBatch = materialBatch.getOrAdd(renderContext.meshHandle);
             auto& drawBatch = meshBatch.getOrAdd(renderContext.instanceBufferLayoutHandle);
 
@@ -516,14 +517,14 @@ export namespace helios::engine::rendering {
                             }
 
                             for (auto textureIdx : shaderBatch.activeBatchIndices ) {
-                                auto& textureBatch = shaderBatch.batches[textureIdx];
+                                auto& textureSetBatch = shaderBatch.batches[textureIdx];
 
-                                auto validTextureBatch = textureBatch.handle.isValid();
+                                auto validTextureBatch = textureSetBatch.handle.isValid();
                                 // consider invalid (intentionally missing) textures
                                 if (validTextureBatch) {
 
-                                    if (auto textureData = renderDataResolver.resolveTextureData(ecsDataContainer, textureBatch.handle.value())) {
-                                        renderBackend.beginTextureBatch(*textureData);
+                                    if (auto textureSetData = renderDataResolver.resolveTextureSetData(ecsDataContainer, textureSetBatch.handle.value())) {
+                                        renderBackend.beginTextureSetBatch(*textureSetData);
                                     } else {
                                         logger_.error("Failed to resolve texture data for batch");
                                         assert(false && "Failed to resolve texture data for batch");
@@ -532,8 +533,8 @@ export namespace helios::engine::rendering {
 
                                 }
 
-                                for (auto materialIdx : textureBatch.activeBatchIndices) {
-                                    auto& materialBatch = textureBatch.batches[materialIdx];
+                                for (auto materialIdx : textureSetBatch.activeBatchIndices) {
+                                    auto& materialBatch = textureSetBatch.batches[materialIdx];
 
                                     if (auto materialData = renderDataResolver.resolveMaterialData(ecsDataContainer, materialBatch.handle.value())) {
                                         renderBackend.beginMaterialBatch(*materialData);
@@ -585,10 +586,10 @@ export namespace helios::engine::rendering {
                                     } // materialBatch
 
                                     renderBackend.endMaterialBatch();
-                                } //textureBatch
+                                } //textureSetBatch
 
                                 if (validTextureBatch) {
-                                    renderBackend.endTextureBatch();
+                                    renderBackend.endTextureSetBatch();
                                 }
                             } // shader batch
 

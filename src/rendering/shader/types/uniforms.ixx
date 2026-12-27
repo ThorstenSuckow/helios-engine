@@ -48,11 +48,19 @@ export namespace helios::engine::rendering::shader::types {
     };
 
     /**
-     * @brief Tag for the screen texture uniform.
-     */
-    struct ColorTextureUniform {
+    * @brief Tag for an arbitrary input texture.
+    */
+    struct InputTexture0Uniform {
         using value_type = int;
-        static constexpr UniformSemantics semantics  = UniformSemantics::ColorTexture;
+        static constexpr UniformSemantics semantics  = UniformSemantics::InputTexture0;
+    };
+
+    /**
+    * @brief Tag for an arbitrary input texture.
+    */
+    struct InputTexture1Uniform {
+        using value_type = int;
+        static constexpr UniformSemantics semantics  = UniformSemantics::InputTexture1;
     };
 
 }

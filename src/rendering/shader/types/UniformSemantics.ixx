@@ -71,9 +71,14 @@ export namespace helios::engine::rendering::shader::types {
         TextColor,
 
         /**
-         * @brief Represents the screen texture for rendering.
+         * @brief Represents an arbitrary input texture.
          */
-        ColorTexture,
+        InputTexture0,
+
+        /**
+         * @brief Represents an arbitrary input texture.
+         */
+        InputTexture1,
 
         /**
          * @brief Represents the time elapsed since the last frame.

@@ -31,7 +31,8 @@ export namespace helios::engine::rendering::shader {
         ProjectionMatrixUniform::value_type projectionMatrix;
         ViewMatrixUniform::value_type viewMatrix;
         MaterialBaseColorUniform::value_type materialBaseColor;
-        ColorTextureUniform::value_type colorTexture;
+        InputTexture0Uniform::value_type inputTexture0;
+        InputTexture1Uniform::value_type inputTexture1;
 
         helios::math::vec4f textColor;
 
@@ -61,7 +62,8 @@ export namespace helios::engine::rendering::shader {
             projectionMatrix = ProjectionMatrixUniform::value_type{};
             viewMatrix = ViewMatrixUniform::value_type{};
             materialBaseColor = MaterialBaseColorUniform::value_type{};
-            colorTexture = ColorTextureUniform::value_type{};
+            inputTexture0 = InputTexture0Uniform::value_type{};
+            inputTexture1 = InputTexture1Uniform::value_type{};
 
             textColor = helios::math::vec4f();
 
@@ -106,8 +108,10 @@ export namespace helios::engine::rendering::shader {
                 return projectionMatrix;
             } else if constexpr (std::same_as<TUniform, MaterialBaseColorUniform>) {
                 return materialBaseColor;
-            } else if constexpr (std::same_as<TUniform, ColorTextureUniform>) {
-                return colorTexture;
+            } else if constexpr (std::same_as<TUniform, InputTexture0Uniform>) {
+                return inputTexture0;
+            } else if constexpr (std::same_as<TUniform, InputTexture1Uniform>) {
+                return inputTexture1;
             }  else {
                 assert(false && "Unsupported uniform type in UniformValueBag::value");
             }
@@ -130,8 +134,10 @@ export namespace helios::engine::rendering::shader {
                 projectionMatrix = value;
             } else if constexpr (std::same_as<TUniform, MaterialBaseColorUniform>) {
                 materialBaseColor = value;
-            } else if constexpr (std::same_as<TUniform, ColorTextureUniform>) {
-                colorTexture = value;
+            } else if constexpr (std::same_as<TUniform, InputTexture0Uniform>) {
+                inputTexture0 = value;
+            } else if constexpr (std::same_as<TUniform, InputTexture1Uniform>) {
+                inputTexture1 = value;
             } else {
                 assert(false && "Unsupported uniform type in UniformValueBag::value");
             }
@@ -192,8 +198,11 @@ export namespace helios::engine::rendering::shader {
             }
 
             switch (semantics) {
-                case UniformSemantics::ColorTexture:
-                    return &colorTexture;
+                case UniformSemantics::InputTexture0:
+                    return &inputTexture0;
+                case UniformSemantics::InputTexture1:
+                    return &inputTexture1;
+
                 default:
                     assert(false && "Unsupported uniform type in UniformValueBag::value");
             }

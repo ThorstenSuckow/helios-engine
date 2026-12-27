@@ -102,7 +102,7 @@ export namespace helios::engine::factory {
         template<typename TRenderTargetHandle>
         RenderTarget createRenderTargetFrom(
             const Window<TRenderTargetHandle, TRenderHandles>& window
-        ) {
+            ) {
             auto* sizeCmp = window.renderTarget().entity().template get<
                 spatial::components::Size2DComponent
             >();
@@ -126,8 +126,8 @@ export namespace helios::engine::factory {
             return meshFactory_.template createMesh<TMesh>();
         }
 
-        Shader<TRenderHandles> defaultScreenShader() {
-            return shaderFactory_.defaultScreenShader();
+        Shader<TRenderHandles> defaultScreenShader(const std::size_t textureCount) {
+            return shaderFactory_.defaultScreenShader(textureCount);
         }
 
 
@@ -152,19 +152,19 @@ export namespace helios::engine::factory {
         }
 
         template<typename ... TTextures>
-        TextureSet<TRenderHandles, sizeof...(TTextures)> createTextureSet(TTextures&& ...textures) {
+        TextureSet<TRenderHandles> createTextureSet(TTextures&& ...textures) {
 
-            auto textureSet = textureSetFactory_.template createTextureSet<sizeof...(TTextures)>();
-
-            (textureSet.add(std::forward<TTextures>(textures)), ...);
+            auto textureSet = textureSetFactory_.createTextureSet(
+                std::forward<TTextures>(textures)...
+            );
 
             return textureSet;
         }
 
-        template<typename TDrawHandle, typename TWindowHandle, std::size_t TTextureCount>
+        template<typename TDrawHandle, typename TWindowHandle>
         RenderPass createRenderPass(
             Window<TWindowHandle, TRenderHandles>& window,
-            TextureSet<TRenderHandles, TTextureCount>&& textureSet) {
+            TextureSet<TRenderHandles>&& textureSet) {
 
             auto renderTarget = window.renderTarget();
             auto renderPass = createRenderPass(renderTarget);
@@ -179,7 +179,7 @@ export namespace helios::engine::factory {
 
             create<TDrawHandle>().template
                withMesh<Quad>()
-               .withShader(defaultScreenShader())
+               .withShader(defaultScreenShader(textureSet.textureCount()))
                .withMaterial({.color = helios::rendering::Colors::Blue})
                .inScene(scene)
                .withTextureSet(std::move(textureSet))

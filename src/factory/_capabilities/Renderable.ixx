@@ -51,7 +51,7 @@ export namespace helios::engine::factory {
             const Shader<TRenderHandles>& shader,
             const std::optional<Material<TRenderHandles>> material,
             const std::optional<Mesh<TRenderHandles>> mesh,
-            const std::optional<typename TRenderHandles::TextureSetHandle> textureSetHandle,
+            const std::optional<TextureSet<TRenderHandles>> textureSet,
             const std::optional<InstanceBufferLayout<TRenderHandles>> instanceBufferLayout
         ) noexcept {
 
@@ -67,8 +67,8 @@ export namespace helios::engine::factory {
                 RenderPassBinding<TRenderHandles>(renderPass.handle(), shader.handle()), material->handle(), mesh->handle()
             );
 
-            if (textureSetHandle.has_value()) {
-                cmp.setTextureSetHandle(textureSetHandle.value());
+            if (textureSet.has_value()) {
+                cmp.setTextureSetHandle(textureSet->handle());
             }
 
             if (instanceBufferLayout) {

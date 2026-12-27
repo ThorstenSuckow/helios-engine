@@ -1,7 +1,6 @@
 module;
 
-#include <array>
-#include <cassert>
+#include <vector>
 
 export module helios.engine.factory:TextureSet;
 
@@ -13,28 +12,42 @@ import :Texture;
 
 export namespace helios::engine::factory {
 
-    template<typename TRenderHandles, std::size_t TTextureSetSize>
+    template<typename TRenderHandles>
     class TextureSet {
 
-        using TextureBindingsComponent = helios::rendering::TextureBindingsComponent<TRenderHandles, TTextureSetSize>;
+        using TextureBindingsComponent = helios::rendering::TextureBindingsComponent<TRenderHandles>;
         using TextureSetHandle = typename TRenderHandles::TextureSetHandle;
+        using TextureHandle = typename TRenderHandles::TextureHandle;
+
         using EntityManager = ecs::entity::EntityManager<TextureSetHandle>;
         using TextureSetEntity = ecs::entity::Entity<EntityManager>;
 
         using Texture = Texture<TRenderHandles>;
 
+
+
         TextureSetEntity entity_;
 
-        std::array<Texture, TTextureSetSize> textures_;
-        std::size_t textureCount_ = 0;
+        std::vector<Texture> textures_;
+
+        std::size_t textureCount_;
 
     public:
 
-        explicit TextureSet(TextureSetEntity textureSetEntity)
+        template<typename... TTextures>
+        explicit TextureSet(TextureSetEntity textureSetEntity, TTextures&&... textures)
         : entity_(textureSetEntity) {
 
-            entity_.template add<TextureBindingsComponent>();
 
+            textureCount_ = sizeof...(TTextures);
+            textures_.reserve(textureCount_);
+
+
+            (textures_.emplace_back(std::forward<TTextures>(textures)), ...);
+
+            entity_.template add<TextureBindingsComponent>(
+                std::vector<TextureHandle>{textures.handle()...}
+            );
         }
 
 
@@ -46,31 +59,9 @@ export namespace helios::engine::factory {
             return entity_.handle();
         }
 
-
-
-        TextureSet& add(Texture&& texture) {
-            if (textureCount_ >= TTextureSetSize) {
-                assert(false && "Cannot add more textures than the maximum allowed.");
-                return *this;
-            }
-
-            assert(entity_.template get<TextureBindingsComponent>() && "TextureBindingsComponent must exist");
-
-            entity_.template get<TextureBindingsComponent>()->targetHandles[textureCount_] = texture.handle();
-            textures_[textureCount_++] = std::move(texture);
-            return *this;
+        [[nodiscard]] std::size_t textureCount() const noexcept {
+            return textureCount_;
         }
-
-        TextureSet& add(Texture& texture) {
-            if (textureCount_ >= TTextureSetSize) {
-                assert(false && "Cannot add more textures than the maximum allowed.");
-                return *this;
-            }
-            entity_.template get<TextureBindingsComponent>().targetHandles[textureCount_] = texture.handle();
-            textures_[textureCount_++] = texture;
-            return *this;
-        }
-
 
     };
 

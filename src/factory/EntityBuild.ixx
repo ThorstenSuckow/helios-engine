@@ -63,14 +63,13 @@ export namespace helios::engine::factory {
 
         using RenderPass = RenderPass<TRenderHandles>;
 
-        template<std::size_t TTextureCount>
-        using TextureSet = TextureSet<TRenderHandles, TTextureCount>;
+        using TextureSet = TextureSet<TRenderHandles>;
 
         using TextureSetHandle = typename TRenderHandles::TextureSetHandle;
 
         std::optional<Shader<TRenderHandles>> shader_ = std::nullopt;
         std::optional<Material<TRenderHandles>> material_ = std::nullopt;
-        std::optional<TextureSetHandle> textureSetHandle_ = std::nullopt;
+        std::optional<TextureSet> textureSet_ = std::nullopt;
         std::optional<Mesh<TRenderHandles>> mesh_ = std::nullopt;
         std::optional<InstanceBufferLayout<TRenderHandles>> instanceBufferLayout_ = std::nullopt;
 
@@ -133,9 +132,8 @@ export namespace helios::engine::factory {
             return std::move(*this);
         }
 
-        template<std::size_t TTextureCount>
-        EntityBuild&& withTextureSet(TextureSet<TTextureCount>&& textureSet) noexcept {
-            textureSetHandle_ = textureSet.handle();
+        EntityBuild&& withTextureSet(TextureSet&& textureSet) noexcept {
+            textureSet_ = std::forward<TextureSet>(textureSet);
             return std::move(*this);
         }
 
@@ -179,7 +177,7 @@ export namespace helios::engine::factory {
         }
 
         EntityBuild&& makeRenderable(const RenderPass& renderPass, const bool instanced = false) noexcept {
-            auto shader = shader_ ? *shader_ : shaderFactory_.defaultShader(instanced, textureSetHandle_ ? true : false);
+            auto shader = shader_ ? *shader_ : shaderFactory_.defaultShader(instanced, textureSet_ ? true : false);
 
             if (instanced && !instanceBufferLayout_) {
                 (void)std::move(*this).template withInstanceBufferLayout<rendering::common::types::DrawData>();
@@ -191,7 +189,7 @@ export namespace helios::engine::factory {
                 shader,
                 material_,
                 mesh_,
-                textureSetHandle_,
+                textureSet_,
                 instanceBufferLayout_
             );
 

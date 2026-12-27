@@ -29,7 +29,7 @@ export namespace helios::engine::factory {
         std::optional<Shader<TRenderHandles>> defaultTexturedShader_;
         std::optional<Shader<TRenderHandles>> defaultInstancedShader_;
         std::optional<Shader<TRenderHandles>> defaultInstancedTexturedShader_;
-        std::optional<Shader<TRenderHandles>> defaultScreenShader_;
+        std::vector<std::optional<Shader<TRenderHandles>>> defaultScreenShader_;
         std::optional<Shader<TRenderHandles>> defaultBlurXShader_;
         std::optional<Shader<TRenderHandles>> defaultBlurYShader_;
 
@@ -58,7 +58,7 @@ export namespace helios::engine::factory {
             using namespace helios::engine::rendering::shader::assets;
             using namespace helios::engine::rendering::vertexInput::types;
 
-            defaultScreenShader();
+            defaultScreenShader(1);
 
             if (isHorizontal && defaultBlurXShader_) {
                 return defaultBlurXShader_.value();
@@ -98,7 +98,10 @@ export namespace helios::engine::factory {
             });
 
             shader.template addUniformMapping<UniformScope::Material>(
-                UniformMapping{UniformSemantics::ColorTexture, "colorTexture"});
+                UniformMapping{UniformSemantics::InputTexture0, "inputTexture0"});
+
+            shader.template addUniformMapping<UniformScope::Material>(
+                UniformMapping{UniformSemantics::InputTexture1, "inputTexture1"});
 
             if (isHorizontal) {
                 defaultBlurXShader_ = shader;
@@ -111,7 +114,7 @@ export namespace helios::engine::factory {
 
 
 
-        Shader<TRenderHandles> defaultScreenShader() {
+        Shader<TRenderHandles> defaultScreenShader(std::size_t textureCount) {
             using namespace helios::engine::rendering::shader::types;
             using namespace helios::engine::rendering::shader::assets;
             using namespace helios::engine::rendering::vertexInput::types;
@@ -120,40 +123,46 @@ export namespace helios::engine::factory {
             entity.setActive(true);
 
             constexpr bool instanced = false;
-            const bool useTexture = true;
+            const bool useTexture = textureCount > 0;
             (void)defaultShader(instanced, useTexture);
 
-            if (!defaultScreenShader_) {
-                defaultScreenShader_ = Shader<TRenderHandles>(
+            if (defaultScreenShader_.size() <= textureCount) {
+                defaultScreenShader_.resize(textureCount + 1);
+            }
+
+            if (!defaultScreenShader_[textureCount]) {
+                defaultScreenShader_[textureCount] = Shader<TRenderHandles>(
                     ecsWorld_,
                     entity,
                     defaultScreenVertexShader(),
-                    defaultFragmentShader(true)
+                    defaultFragmentShader(textureCount)
                 );
 
-                defaultScreenShader_->addAttributeMapping(AttributeMapping{
+                defaultScreenShader_[textureCount]->addAttributeMapping(AttributeMapping{
                       .semantics = VertexAttributeSemantics::Position,
                       .name = "position",
                       .location= 0
                   });
 
-                defaultScreenShader_->addAttributeMapping(AttributeMapping{
+                defaultScreenShader_[textureCount]->addAttributeMapping(AttributeMapping{
                    .semantics = VertexAttributeSemantics::Normal,
                    .name = "normal",
                    .location= 1
                 });
 
-                defaultScreenShader_->addAttributeMapping(AttributeMapping{
+                defaultScreenShader_[textureCount]->addAttributeMapping(AttributeMapping{
                    .semantics = VertexAttributeSemantics::TextureCoordinates,
                    .name = "texCoords",
                    .location= 2
                 });
 
-                defaultScreenShader_->template addUniformMapping<UniformScope::Material>(
-                    UniformMapping{UniformSemantics::ColorTexture, "colorTexture"});
+                defaultScreenShader_[textureCount]->template addUniformMapping<UniformScope::Material>(
+                    UniformMapping{UniformSemantics::InputTexture0, "inputTexture0"});
+                defaultScreenShader_[textureCount]->template addUniformMapping<UniformScope::Material>(
+                   UniformMapping{UniformSemantics::InputTexture1, "inputTexture1"});
             }
 
-            return *defaultScreenShader_;
+            return *defaultScreenShader_[textureCount];
         }
 
 
@@ -206,7 +215,9 @@ export namespace helios::engine::factory {
             shader.template addUniformMapping<UniformScope::Pass>(
                 UniformMapping{UniformSemantics::ProjectionMatrix, "projectionMatrix"});
             shader.template addUniformMapping<UniformScope::Pass>(
-               UniformMapping{UniformSemantics::ColorTexture, "colorTexture"});
+               UniformMapping{UniformSemantics::InputTexture0, "inputTexture0"});
+            shader.template addUniformMapping<UniformScope::Pass>(
+                UniformMapping{UniformSemantics::InputTexture1, "inputTexture1"});
             shader.template addUniformMapping<UniformScope::Pass>(
                 UniformMapping{UniformSemantics::ViewMatrix, "viewMatrix"});
             shader.template addUniformMapping<UniformScope::Draw>(
@@ -214,7 +225,9 @@ export namespace helios::engine::factory {
             shader.template addUniformMapping<UniformScope::Material>(
                 UniformMapping{UniformSemantics::MaterialBaseColor, "color"});
             shader.template addUniformMapping<UniformScope::Material>(
-                UniformMapping{UniformSemantics::ColorTexture, "colorTexture"});
+                UniformMapping{UniformSemantics::InputTexture0, "inputTexture0"});
+            shader.template addUniformMapping<UniformScope::Material>(
+                UniformMapping{UniformSemantics::InputTexture1, "inputTexture1"});
 
             shader.addAttributeMapping(AttributeMapping{
                 .semantics = VertexAttributeSemantics::Position,

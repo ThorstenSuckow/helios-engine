@@ -1,6 +1,6 @@
 module;
 
-#include <cstddef>
+#include <utility>
 
 export module helios.engine.factory:TextureSetFactory;
 
@@ -12,7 +12,6 @@ export namespace helios::engine::factory {
 
     template<typename TRenderHandles>
     class TextureSetFactory {
-
         using EcsWorld = helios::ecs::entity::EntityWorld;
 
         using TextureSetHandle = typename TRenderHandles::TextureSetHandle;
@@ -27,11 +26,13 @@ export namespace helios::engine::factory {
 
         explicit TextureSetFactory(EcsWorld& ecsWorld) : ecsWorld_(ecsWorld) {}
 
-        template<std::size_t TTextureCount>
-        [[nodiscard]] TextureSet<TRenderHandles, TTextureCount> createTextureSet() {
+        template<typename ... TTextures>
+        [[nodiscard]] TextureSet<TRenderHandles> createTextureSet(TTextures&& ...textures) {
+
             auto entity = ecsWorld_.add<TextureSetHandle>();
             entity.setActive(true);
-            return TextureSet<TRenderHandles, TTextureCount>(entity);
+            return TextureSet<TRenderHandles>(entity, std::forward<TTextures>(textures)...);
+
         }
 
 

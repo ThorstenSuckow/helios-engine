@@ -1,6 +1,6 @@
 /**
- * @file SceneMemberRenderContext.ixx
- * @brief Render extraction payload for a scene member.
+ * @file SceneMemberVisibilityContext.ixx
+ * @brief Visibility extraction payload for a scene member.
  */
 module;
 
@@ -20,8 +20,6 @@ export namespace helios::engine::scene::types {
     struct SceneMemberVisibilityContext {
 
         TMemberHandle memberHandle;
-
-        typename TRenderHandles::RenderTargetHandle renderTargetHandle;
 
         typename TRenderHandles::ViewportHandle viewportHandle;
 

@@ -24,8 +24,6 @@ import helios.engine.rendering.common.components;
 import helios.engine.rendering.common.commands;
 import helios.engine.rendering.common.types;
 
-import helios.engine.rendering.renderTarget.components;
-
 import helios.engine.spatial.components;
 
 import helios.engine.runtime.gameloop.types;
@@ -100,15 +98,12 @@ export namespace helios::engine::scene::systems {
         using SceneHandle = typename TRenderHandles::SceneHandle;
         using CameraHandle = typename TRenderHandles::CameraHandle;
         using ViewportHandle = typename TRenderHandles::ViewportHandle;
-        using RenderTargetHandle = typename TRenderHandles::RenderTargetHandle;
         using ViewportEntity = ecs::entity::Entity<entity::EntityManager<ViewportHandle>>;
 
-        using RenderTargetBindingComponent = helios::rendering::RenderTargetBindingComponent<TRenderHandles>;
 
         using ViewportQuery = Query<
             ViewportHandle,
-            Read<RenderTargetBindingComponent,
-                SceneBindingComponent<TRenderHandles>,
+            Read<SceneBindingComponent<TRenderHandles>,
                 CameraBindingComponent<TRenderHandles>
             >,
             Write<>,
@@ -162,14 +157,12 @@ export namespace helios::engine::scene::systems {
          * @param ecsWorld ECS world.
          * @param cullingContext Reusable culling context used per member.
          * @param sceneHandle Scene currently bound to the viewport.
-         * @param renderTargetBindingComponent Render target bound to the viewport.
-         * @param viewportEntity Viewport entity being processed.
+         * @param viewportHandle Viewport handle being processed.
          */
           void processMembers(
             MemberQuery& memberQuery,
             CullingContext<TMemberHandle>* cullingContext,
             const SceneHandle sceneHandle,
-            const RenderTargetBindingComponent& renderTargetBindingComponent,
             const ViewportHandle viewportHandle,
             SceneMemberVisibilityRegistry& visibilityRegistry
         ) {
@@ -189,7 +182,6 @@ export namespace helios::engine::scene::systems {
 
                 auto memberContext = SceneMemberVisibilityContext{
                     memberEntity.handle(),
-                    renderTargetBindingComponent.targetHandle(),
                     viewportHandle,
                     sceneHandle,
                    { transformWorld->value()}
@@ -248,7 +240,7 @@ export namespace helios::engine::scene::systems {
 
             auto visibilityRegistry = SceneMemberVisibilityRegistry{};
 
-            for (auto [viewportEntity, renderTargetBindingComponent, sbc, cbc] : viewportQuery) {
+            for (auto [viewportEntity, sbc, cbc] : viewportQuery) {
                 const auto sceneHandle  = sbc->targetHandle();
                 const auto cameraHandle = cbc->targetHandle();
 
@@ -275,7 +267,7 @@ export namespace helios::engine::scene::systems {
                     auto cullingContext = CullingContext<TMemberHandle>{frustumPlanes, pmc->value(), lac->value()};
 
                     processMembers(
-                        memberQuery, &cullingContext, sceneHandle, *renderTargetBindingComponent, viewportEntity.handle(), visibilityRegistry);
+                        memberQuery, &cullingContext, sceneHandle, viewportEntity.handle(), visibilityRegistry);
 
 
                 } else if (orthographicCameraResult) {
@@ -283,7 +275,7 @@ export namespace helios::engine::scene::systems {
                      * @todo Properly implement orthographic culling for objects outside the viewing box.
                      */
                     processMembers(
-                       memberQuery, nullptr, sceneHandle, *renderTargetBindingComponent, viewportEntity.handle(), visibilityRegistry
+                       memberQuery, nullptr, sceneHandle, viewportEntity.handle(), visibilityRegistry
                     );
                 }
             }

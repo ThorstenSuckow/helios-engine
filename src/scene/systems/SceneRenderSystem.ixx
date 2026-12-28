@@ -120,7 +120,6 @@ export namespace helios::engine::scene::systems {
 
                 for (const auto& memberContext : viewportContexts) {
                     const auto sceneHandle = memberContext.sceneHandle;
-                    const auto renderTargetHandle = memberContext.renderTargetHandle;
                     const auto viewportHandle = memberContext.viewportHandle;
 
                     auto queryResult = query.get(memberContext.memberHandle);
@@ -130,14 +129,12 @@ export namespace helios::engine::scene::systems {
 
                     cmdBuffer.template add<RenderSceneMemberCommand>(SceneMemberRenderContext{
                         memberContext.memberHandle,
-                        renderPrototype->renderPassBinding().renderPassHandle(),
-                        renderTargetHandle,
                         viewportHandle,
                         sceneHandle,
                         renderPrototype->meshHandle(),
                         renderPrototype->textureSetHandle(),
                         renderPrototype->materialHandle(),
-                        renderPrototype->renderPassBinding().shaderHandle(),
+                        renderPrototype->shaderHandle(),
                         renderPrototype->instanceBufferLayoutHandle(),
                         std::move(memberContext.drawData)
                     });

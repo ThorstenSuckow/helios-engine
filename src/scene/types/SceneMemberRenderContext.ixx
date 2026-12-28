@@ -27,12 +27,6 @@ export namespace helios::engine::scene::types {
         TMemberHandle memberHandle;
 
         /** @brief Target viewport for rendering. */
-        typename TRenderHandles::RenderPassHandle renderPassHandle;
-
-        /** @brief Target viewport for rendering. */
-        typename TRenderHandles::RenderTargetHandle renderTargetHandle;
-
-        /** @brief Target viewport for rendering. */
         typename TRenderHandles::ViewportHandle viewportHandle;
 
         /** @brief Owning scene handle. */

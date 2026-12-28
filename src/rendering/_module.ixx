@@ -13,5 +13,6 @@ export import helios.engine.rendering.renderPass;
 export import helios.engine.rendering.vertexInput;
 export import helios.engine.rendering.shader;
 export import helios.engine.rendering.mesh;
+export import helios.engine.rendering.viewport;
 export import helios.engine.rendering.texture;
 export import helios.engine.rendering.common;

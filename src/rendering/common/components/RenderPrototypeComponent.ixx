@@ -22,28 +22,27 @@ export namespace helios::engine::rendering::common::components {
 
     class RenderPrototypeComponent {
 
-        using RenderPassBinding = helios::rendering::RenderPassBinding<TRenderHandles>;
-
         using MaterialHandle = typename TRenderHandles::MaterialHandle;
         using MeshHandle = typename TRenderHandles::MeshHandle;
+        using ShaderHandle = typename TRenderHandles::ShaderHandle;
         using TextureSetHandle = typename TRenderHandles::TextureSetHandle;
         using InstanceBufferLayoutHandle = typename TRenderHandles::InstanceBufferLayoutHandle;
 
-        RenderPassBinding renderPassBinding_;
         MaterialHandle materialHandle_{};
         MeshHandle meshHandle_{};
+        ShaderHandle shaderHandle_{};
         TextureSetHandle textureSetHandle_{};
         InstanceBufferLayoutHandle instanceBufferLayoutHandle_{};
 
     public:
 
         explicit RenderPrototypeComponent(
-            const RenderPassBinding renderPassBinding,
+            const ShaderHandle shaderHandle,
             const MaterialHandle materialHandle,
             const MeshHandle meshHandle
         )
-            : renderPassBinding_(renderPassBinding),
-              materialHandle_(materialHandle),
+            : materialHandle_(materialHandle),
+              shaderHandle_(shaderHandle),
               meshHandle_(meshHandle) {}
 
         /**
@@ -53,15 +52,6 @@ export namespace helios::engine::rendering::common::components {
          */
         [[nodiscard]] MeshHandle meshHandle() const noexcept {
             return meshHandle_;
-        }
-
-        /**
-         * @brief Returns the shader handle.
-         *
-         * @return Shader resource handle.
-         */
-        [[nodiscard]] RenderPassBinding renderPassBinding() const noexcept {
-            return renderPassBinding_;
         }
 
         /**
@@ -82,6 +72,9 @@ export namespace helios::engine::rendering::common::components {
             return textureSetHandle_;
         }
 
+        [[nodiscard]] ShaderHandle shaderHandle() const noexcept {
+            return shaderHandle_;
+        }
 
         /**
          * @brief Returns the instance layout handle.
@@ -102,15 +95,6 @@ export namespace helios::engine::rendering::common::components {
         }
 
         /**
-         * @brief Sets the shader handle.
-         *
-         * @param renderPassBinding
-         */
-        void setRenderPassBinding(const RenderPassBinding renderPassBinding) noexcept {
-            renderPassBinding_ = renderPassBinding;
-        }
-
-        /**
          * @brief Sets the material handle.
          *
          * @param materialHandle Material resource handle.
@@ -119,6 +103,9 @@ export namespace helios::engine::rendering::common::components {
             materialHandle_ = materialHandle;
         }
 
+        void setShaderHandle(const ShaderHandle shaderHandle) noexcept {
+            shaderHandle_ = shaderHandle;
+        }
 
         /**
          * @brief Sets the texture handle.

@@ -1,0 +1,7 @@
+/**
+ * @file _module.ixx
+ * @brief Module exports for rendering subsystem with primitives and device abstractions.
+ */
+export module helios.engine.rendering.viewport;
+
+export import helios.engine.rendering.viewport.components;

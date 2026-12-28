@@ -10,7 +10,6 @@ import :OrthographicCamera;
 
 import helios.ecs.entity;
 import helios.engine.rendering.common.components;
-import helios.engine.rendering.renderTarget.components;
 import helios.engine.rendering.common.types;
 import helios.engine.core.components;
 import helios.engine.spatial.components;
@@ -18,28 +17,19 @@ import helios.math;
 
 export namespace helios::engine::factory {
 
-    class ViewportFactory;
 
     /**
      * @brief Configuration handle for a viewport entity.
      *
-     * @details Instances can only be created by ViewportFactory, which guarantees
-     * that the entity is active and bound to a render target.
      */
     template<typename TRenderHandles>
     class Viewport {
 
-        friend class ViewportFactory;
-
         using ViewportHandle = typename TRenderHandles::ViewportHandle;
-        using RenderTargetHandle = typename TRenderHandles::RenderTargetHandle;
 
         using EntityManager = ecs::entity::EntityManager<ViewportHandle>;
         using ViewportEntity = ecs::entity::Entity<EntityManager>;
 
-        using RenderTargetEntity = ecs::entity::Entity<ecs::entity::EntityManager<RenderTargetHandle>>;
-
-        using RenderTargetBindingComponent = helios::rendering::RenderTargetBindingComponent<TRenderHandles>;
 
         using SceneBindingComponent = helios::engine::scene::components::SceneBindingComponent<TRenderHandles>;
         using CameraBindingComponent = helios::engine::scene::components::CameraBindingComponent<TRenderHandles>;
@@ -50,16 +40,10 @@ export namespace helios::engine::factory {
         using ClearFlags = helios::engine::rendering::common::types::ClearFlags;
 
         ViewportEntity viewportEntity_;
-        RenderTargetEntity renderTargetEntity_;
-
-        explicit Viewport(
-            ViewportEntity viewportEntity,
-            RenderTargetEntity renderTargetEntity
-        ) : viewportEntity_(viewportEntity),
-            renderTargetEntity_(renderTargetEntity) {
-
+    public:
+        explicit Viewport(ViewportEntity viewportEntity)
+        : viewportEntity_(viewportEntity) {
             viewportEntity_.template getOrAdd<ClearComponent>(ClearFlags::Color);
-            viewportEntity_.template getOrAdd<RenderTargetBindingComponent>(renderTargetEntity_.handle());
         }
 
 

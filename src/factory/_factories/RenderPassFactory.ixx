@@ -8,6 +8,8 @@ import :RenderPass;
 import :RenderTarget;
 import :SceneFactory;
 
+import :Viewport;
+
 export namespace helios::engine::factory {
 
     template<typename TRenderHandles>
@@ -23,6 +25,8 @@ export namespace helios::engine::factory {
 
         using RenderTarget = RenderTarget<TRenderHandles>;
 
+        using Viewport = Viewport<TRenderHandles>;
+
         EntityWorld& ecsWorld_;
     public:
 
@@ -35,11 +39,11 @@ export namespace helios::engine::factory {
         : ecsWorld_(ecsWorld) {}
 
 
-        RenderPass createRenderPass(RenderTarget& out) {
+        RenderPass createRenderPass(Viewport& viewport, RenderTarget& out) {
             auto entity = ecsWorld_.add<RenderPassHandle>();
             entity.setActive(true);
 
-            return RenderPass(entity, out);
+            return RenderPass(entity, viewport, out);
         }
 
     };

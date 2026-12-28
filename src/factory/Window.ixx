@@ -86,16 +86,6 @@ export namespace helios::engine::factory {
             return *this;
         }
 
-        /**
-         * @brief Creates a viewport covering `rect` of this window's render target.
-         *
-         * @details Creation is delegated to ViewportFactory, which keeps the
-         * invariants (active entity, render target binding) in one place.
-         */
-        Viewport addViewport(const helios::math::vec4f rect) {
-            return renderTarget_.addViewport(rect);
-        }
-
         [[nodiscard]] RenderTarget renderTarget() const noexcept {
             return renderTarget_;
         }

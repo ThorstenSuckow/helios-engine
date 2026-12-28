@@ -176,7 +176,7 @@ export namespace helios::engine::factory {
             return std::move(*this);
         }
 
-        EntityBuild&& makeRenderable(const RenderPass& renderPass, const bool instanced = false) noexcept {
+        EntityBuild&& makeRenderable(const bool instanced = false) noexcept {
             auto shader = shader_ ? *shader_ : shaderFactory_.defaultShader(instanced, textureSet_ ? true : false);
 
             if (instanced && !instanceBufferLayout_) {
@@ -185,7 +185,6 @@ export namespace helios::engine::factory {
 
             Renderable::applyTo(
                 entity_,
-                renderPass,
                 shader,
                 material_,
                 mesh_,

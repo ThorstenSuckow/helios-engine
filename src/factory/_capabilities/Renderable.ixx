@@ -47,7 +47,6 @@ export namespace helios::engine::factory {
         template<typename THandle, typename TRenderHandles>
         static void applyTo(
             Entity<THandle>& entity,
-            const RenderPass<TRenderHandles>& renderPass,
             const Shader<TRenderHandles>& shader,
             const std::optional<Material<TRenderHandles>> material,
             const std::optional<Mesh<TRenderHandles>> mesh,
@@ -64,7 +63,7 @@ export namespace helios::engine::factory {
             }
 
             auto& cmp = entity.template add<RenderPrototypeComponent<TRenderHandles>>(
-                RenderPassBinding<TRenderHandles>(renderPass.handle(), shader.handle()), material->handle(), mesh->handle()
+                shader.handle(), material->handle(), mesh->handle()
             );
 
             if (textureSet.has_value()) {

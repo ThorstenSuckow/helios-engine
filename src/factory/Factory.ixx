@@ -33,7 +33,8 @@ import :Material;
 import :MaterialFactory;
 import :RenderPassFactory;
 import :RenderPass;
-
+import :Viewport;
+import :ViewportFactory;
 import :InstanceBufferLayoutFactory;
 
 export namespace helios::engine::factory {
@@ -53,6 +54,8 @@ export namespace helios::engine::factory {
         using EntityWorld = helios::ecs::entity::EntityWorld;
         using MeshData = helios::engine::rendering::mesh::types::MeshData;
 ;
+        using Viewport = Viewport<TRenderHandles>;
+
         using RenderPass = RenderPass<TRenderHandles>;
         using RenderTarget = RenderTarget<TRenderHandles>;
 
@@ -67,7 +70,7 @@ export namespace helios::engine::factory {
         TextureFactory<TRenderHandles> textureFactory_;
         InstanceBufferLayoutFactory<TRenderHandles> instanceBufferLayoutFactory_;
         RenderPassFactory<TRenderHandles> renderPassFactory_;
-
+        ViewportFactory<TRenderHandles> viewportFactory_;
 
     public:
 
@@ -87,7 +90,8 @@ export namespace helios::engine::factory {
         materialFactory_(ecsWorld),
         textureFactory_(ecsWorld),
         instanceBufferLayoutFactory_(ecsWorld),
-        renderPassFactory_(ecsWorld)
+        renderPassFactory_(ecsWorld),
+        viewportFactory_(ecsWorld)
         {}
 
         template<typename TWindowHandle>
@@ -114,7 +118,10 @@ export namespace helios::engine::factory {
                 static_cast<std::uint32_t>(sizeCmp->value()[1]),
                 false
             );
+        }
 
+        Viewport createViewport(const helios::math::vec4f rect) {
+            return ViewportFactory<TRenderHandles>(ecsWorld_).createViewport(rect);
         }
 
         Scene<TRenderHandles> createScene() {
@@ -147,8 +154,8 @@ export namespace helios::engine::factory {
             );
         }
 
-        RenderPass createRenderPass(RenderTarget& out) {
-            return renderPassFactory_.createRenderPass( out);
+        RenderPass createRenderPass(Viewport& viewport, RenderTarget& out) {
+            return renderPassFactory_.createRenderPass( viewport, out);
         }
 
         template<typename ... TTextures>
@@ -166,16 +173,16 @@ export namespace helios::engine::factory {
             Window<TWindowHandle, TRenderHandles>& window,
             TextureSet<TRenderHandles>&& textureSet) {
 
-            auto renderTarget = window.renderTarget();
-            auto renderPass = createRenderPass(renderTarget);
             auto scene = createScene();
-
             auto camera = scene.addOrthographicCamera();
-            window
-                .addViewport({0.0F, 0.0F, 1.0F, 1.0F})
+
+            auto viewport = createViewport({0.0F, 0.0F, 1.0F, 1.0F})
                 .setBackgroundColor(helios::rendering::Colors::Black)
                 .render(scene)
                 .with(camera);
+
+            auto renderTarget = window.renderTarget();
+            auto renderPass = createRenderPass(viewport, renderTarget);
 
             create<TDrawHandle>().template
                withMesh<Quad>()
@@ -183,7 +190,7 @@ export namespace helios::engine::factory {
                .withMaterial({.color = helios::rendering::Colors::Blue})
                .inScene(scene)
                .withTextureSet(std::move(textureSet))
-               .makeRenderable(renderPass);
+               .makeRenderable();
 
             return renderPass;
         }

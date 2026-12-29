@@ -105,7 +105,7 @@ export namespace helios::engine::factory {
 
         template<typename TRenderTargetHandle>
         RenderTarget createRenderTargetFrom(
-            const Window<TRenderTargetHandle, TRenderHandles>& window
+            Window<TRenderTargetHandle, TRenderHandles>& window
             ) {
             auto* sizeCmp = window.renderTarget().entity().template get<
                 spatial::components::Size2DComponent
@@ -120,7 +120,7 @@ export namespace helios::engine::factory {
             );
         }
 
-        Viewport createViewport(const helios::math::vec4f rect) {
+        Viewport createViewport(const helios::math::vec4f rect = {0.0f, 0.0f, 1.0f, 1.0f}) {
             return ViewportFactory<TRenderHandles>(ecsWorld_).createViewport(rect);
         }
 
@@ -171,12 +171,12 @@ export namespace helios::engine::factory {
         template<typename TDrawHandle, typename TWindowHandle>
         RenderPass createRenderPass(
             Window<TWindowHandle, TRenderHandles>& window,
-            TextureSet<TRenderHandles>&& textureSet) {
+            TextureSet<TRenderHandles>&& textureSet, helios::math::vec4f viewportRect = {0.0F, 0.0F, 1.0F, 1.0F}) {
 
             auto scene = createScene();
             auto camera = scene.addOrthographicCamera();
 
-            auto viewport = createViewport({0.0F, 0.0F, 1.0F, 1.0F})
+            auto viewport = createViewport(viewportRect)
                 .setBackgroundColor(helios::rendering::Colors::Black)
                 .render(scene)
                 .with(camera);

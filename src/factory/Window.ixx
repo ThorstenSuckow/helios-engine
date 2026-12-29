@@ -86,7 +86,11 @@ export namespace helios::engine::factory {
             return *this;
         }
 
-        [[nodiscard]] RenderTarget renderTarget() const noexcept {
+        [[nodiscard]] const RenderTarget& renderTarget() const noexcept {
+            return renderTarget_;
+        }
+
+        [[nodiscard]] RenderTarget& renderTarget() noexcept {
             return renderTarget_;
         }
 

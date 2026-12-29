@@ -51,6 +51,9 @@ export namespace helios::engine::factory {
 
         std::optional<Texture> texture_;
 
+        float initialWidth_ = 0.0f;
+        float initialHeight_ = 0.0f;
+
     public:
 
         explicit RenderTarget(
@@ -62,7 +65,9 @@ export namespace helios::engine::factory {
         ) :
             ecsWorld_(ecsWorld),
             entity_(renderTargetEntity),
-            isWindowRenderTarget_(isWindowRenderTarget) {
+            isWindowRenderTarget_(isWindowRenderTarget),
+            initialWidth_(static_cast<float>(width)),
+            initialHeight_(static_cast<float>(height)) {
 
             if (!isWindowRenderTarget) {
                 texture_ = TextureFactory<TRenderHandles>(ecsWorld_).createTexture();
@@ -75,12 +80,21 @@ export namespace helios::engine::factory {
             entity_.template add<RequestRenderTargetIdComponent>(isWindowRenderTarget);
         }
 
+
         RenderTargetEntity entity() const noexcept {
             return entity_;
         }
 
         RenderTargetHandle handle() const noexcept {
             return entity_.handle();
+        }
+
+        RenderTarget& scale(float x, float y) noexcept {
+
+            entity_.template getOrAdd<Size2DComponent>().setValue(
+                {initialWidth_ * x, initialHeight_ * y}
+            );
+            return *this;
         }
 
         [[nodiscard]] std::optional<Texture> texture() const noexcept {

@@ -9,3 +9,4 @@ export import :DefaultFragmentShader;
 export import :DefaultVertexShader;
 export import :DefaultScreenVertexShader;
 export import :DefaultBlurFragmentShader;
+export import :DefaultDilationFragmentShader;

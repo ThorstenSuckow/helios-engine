@@ -32,6 +32,7 @@ export namespace helios::engine::factory {
         std::vector<std::optional<Shader<TRenderHandles>>> defaultScreenShader_;
         std::optional<Shader<TRenderHandles>> defaultBlurXShader_;
         std::optional<Shader<TRenderHandles>> defaultBlurYShader_;
+        std::optional<Shader<TRenderHandles>> defaultDilationShader_;
 
 
     public:
@@ -50,6 +51,59 @@ export namespace helios::engine::factory {
 
         Shader<TRenderHandles> defaultBlurYShader() {
             return defaultBlurShader(false);
+        }
+
+        Shader<TRenderHandles> defaultDilationShader() {
+
+            using namespace helios::engine::rendering::shader::types;
+            using namespace helios::engine::rendering::shader::assets;
+            using namespace helios::engine::rendering::vertexInput::types;
+
+            defaultScreenShader(1);
+
+            if (defaultDilationShader_) {
+                return defaultDilationShader_.value();
+            }
+
+
+            auto entity = ecsWorld_.add<ShaderHandle>();
+            entity.setActive(true);
+
+            auto shader = Shader<TRenderHandles>(
+                ecsWorld_,
+                entity,
+                defaultScreenVertexShader(),
+                defaultDilationFragmentShader()
+            );
+
+            shader.addAttributeMapping(AttributeMapping{
+                  .semantics = VertexAttributeSemantics::Position,
+                  .name = "position",
+                  .location= 0
+              });
+
+            shader.addAttributeMapping(AttributeMapping{
+               .semantics = VertexAttributeSemantics::Normal,
+               .name = "normal",
+               .location= 1
+            });
+
+            shader.addAttributeMapping(AttributeMapping{
+               .semantics = VertexAttributeSemantics::TextureCoordinates,
+               .name = "texCoords",
+               .location= 2
+            });
+
+            shader.template addUniformMapping<UniformScope::Material>(
+                UniformMapping{UniformSemantics::InputTexture0, "inputTexture0"});
+
+            shader.template addUniformMapping<UniformScope::Material>(
+                UniformMapping{UniformSemantics::InputTexture1, "inputTexture1"});
+
+            defaultDilationShader_ = shader;
+
+
+            return shader;
         }
 
         Shader<TRenderHandles> defaultBlurShader(bool isHorizontal = false) {

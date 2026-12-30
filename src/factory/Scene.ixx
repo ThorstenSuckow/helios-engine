@@ -1,5 +1,8 @@
 module;
 
+#include <span>
+#include <vector>
+
 export module helios.engine.factory:Scene;
 
 import :PerspectiveCamera;
@@ -35,6 +38,9 @@ export namespace helios::engine::factory {
         // lives as long as the EntityWorld; factories are created on demand
         helios::ecs::entity::EntityWorld& ecsWorld_;
 
+        std::vector<PerspectiveCamera<TRenderHandles>> perspectiveCameras_;
+        std::vector<OrthographicCamera<TRenderHandles>> orthographicCameras_;
+
 
     public:
 
@@ -42,18 +48,18 @@ export namespace helios::engine::factory {
         : sceneEntity_(sceneEntity), ecsWorld_(ecsWorld) {}
 
 
-        PerspectiveCamera<TRenderHandles> addPerspectiveCamera(const float fovYRadians, const float aspectRatio) {
+        PerspectiveCamera<TRenderHandles>& addPerspectiveCamera(const float fovYRadians, const float aspectRatio) {
             auto camera = CameraFactory<TRenderHandles>(ecsWorld_).createPerspectiveCamera(fovYRadians, aspectRatio);
-
+            perspectiveCameras_.push_back(camera);
             camera.entity().template add<SceneBindingComponent>(sceneEntity_.handle());
-            return camera;
+            return perspectiveCameras_.back();
         }
 
-        OrthographicCamera<TRenderHandles> addOrthographicCamera() {
+        OrthographicCamera<TRenderHandles>& addOrthographicCamera() {
             auto camera = CameraFactory<TRenderHandles>(ecsWorld_).createOrthographicCamera();
-
+            orthographicCameras_.push_back(camera);
             camera.entity().template add<SceneBindingComponent>(sceneEntity_.handle());
-            return camera;
+            return orthographicCameras_.back();
         }
 
         template<typename THandle>
@@ -68,6 +74,14 @@ export namespace helios::engine::factory {
 
         SceneHandle handle() const noexcept {
             return sceneEntity_.handle();
+        }
+
+        [[nodiscard]] std::span<const PerspectiveCamera<TRenderHandles>> perspectiveCameras() const noexcept {
+            return perspectiveCameras_;
+        }
+
+        [[nodiscard]] std::span<const OrthographicCamera<TRenderHandles>> orthographicCameras() const noexcept {
+            return orthographicCameras_;
         }
 
     };

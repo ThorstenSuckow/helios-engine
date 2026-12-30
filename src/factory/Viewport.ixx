@@ -14,7 +14,9 @@ import helios.engine.rendering.common.types;
 import helios.engine.core.components;
 import helios.engine.spatial.components;
 import helios.math;
+import helios.core.log;
 
+#define HELIOS_LOG_SCOPE "helios::engine::factory::Viewport"
 export namespace helios::engine::factory {
 
 
@@ -24,6 +26,10 @@ export namespace helios::engine::factory {
      */
     template<typename TRenderHandles>
     class Viewport {
+
+        static inline const helios::core::log::Logger& logger_ = helios::core::log::LogManager::loggerForScope(
+            HELIOS_LOG_SCOPE
+        );
 
         using ViewportHandle = typename TRenderHandles::ViewportHandle;
 
@@ -51,6 +57,20 @@ export namespace helios::engine::factory {
 
         Viewport& render(Scene<TRenderHandles>& scene) {
             viewportEntity_.template getOrAdd<SceneBindingComponent>(scene.handle());
+
+            auto perspectiveCameras = scene.perspectiveCameras();
+            auto orthographicCameras = scene.orthographicCameras();
+
+            if (perspectiveCameras.size() == 1 && orthographicCameras.size() == 0) {
+                logger_.info("Automatically choosing perspective camera for Viewport");
+                with(perspectiveCameras[0]);
+            } else if (orthographicCameras.size() == 1 && perspectiveCameras.size() == 0) {
+                logger_.info("Automatically choosing orthographic camera for Viewport");
+                with(orthographicCameras[0]);
+            } else if (perspectiveCameras.size() > 1 || orthographicCameras.size() > 1) {
+                logger_.warn("Scene has multiple cameras. Viewport will not automatically bind a camera.");
+            }
+
             return *this;
         }
 

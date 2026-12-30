@@ -30,7 +30,7 @@ namespace {
     vec4 background  = texture(inputTexture0, TexCoords);
     vec4 foreground = texture(inputTexture1, TexCoords);
 
-    FragColor = vec4(background.rgb * 1.4 + foreground.rgb, 1.0);
+    FragColor = vec4(background.rgb * 0.8 + foreground.rgb, 1.0);
 
 #elif defined(HELIOS_USE_INPUT_TEXTURE_0)
     FragColor = texture(inputTexture0, TexCoords);

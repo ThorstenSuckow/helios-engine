@@ -8,14 +8,13 @@ import helios.engine.scene.components;
 
 export namespace helios::engine::factory {
 
+    template<typename TRenderHandles>
     class CameraFactory {
 
         using EntityWorld = helios::ecs::entity::EntityWorld;
 
-        template<typename TRenderHandles>
         using RenderTargetEntity = ecs::entity::Entity<ecs::entity::EntityManager<typename TRenderHandles::RenderTargetHandle>>;
 
-        template<typename TRenderHandles>
         using CameraHandle = typename TRenderHandles::CameraHandle;
 
         using PerspectiveCameraComponent = helios::engine::scene::components::PerspectiveCameraComponent;
@@ -31,18 +30,16 @@ export namespace helios::engine::factory {
 
         explicit CameraFactory (EntityWorld& ecsWorld) : ecsWorld_(ecsWorld) {}
 
-        template<typename TRenderHandles>
         PerspectiveCamera<TRenderHandles> createPerspectiveCamera(const float fovYRadians, const float aspectRatio) {
-            auto entity = ecsWorld_.add<CameraHandle<TRenderHandles>>();
+            auto entity = ecsWorld_.add<CameraHandle>();
             entity.template add<PerspectiveCameraComponent>(fovYRadians, aspectRatio);
             entity.setActive(true);
 
             return PerspectiveCamera<TRenderHandles>(entity);
         }
 
-        template<typename TRenderHandles>
         OrthographicCamera<TRenderHandles> createOrthographicCamera() {
-            auto entity = ecsWorld_.add<CameraHandle<TRenderHandles>>();
+            auto entity = ecsWorld_.add<CameraHandle>();
             entity.template add<OrthographicCameraComponent>();
             entity.setActive(true);
 

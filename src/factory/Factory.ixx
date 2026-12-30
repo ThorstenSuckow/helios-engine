@@ -71,6 +71,7 @@ export namespace helios::engine::factory {
         InstanceBufferLayoutFactory<TRenderHandles> instanceBufferLayoutFactory_;
         RenderPassFactory<TRenderHandles> renderPassFactory_;
         ViewportFactory<TRenderHandles> viewportFactory_;
+        CameraFactory<TRenderHandles> cameraFactory_;
 
     public:
 
@@ -91,7 +92,8 @@ export namespace helios::engine::factory {
         textureFactory_(ecsWorld),
         instanceBufferLayoutFactory_(ecsWorld),
         renderPassFactory_(ecsWorld),
-        viewportFactory_(ecsWorld)
+        viewportFactory_(ecsWorld),
+        cameraFactory_(ecsWorld)
         {}
 
         template<typename TWindowHandle>
@@ -155,7 +157,7 @@ export namespace helios::engine::factory {
         }
 
         RenderPass createRenderPass(Viewport& viewport, RenderTarget& out) {
-            return renderPassFactory_.createRenderPass( viewport, out);
+            return renderPassFactory_.createRenderPass(viewport, out);
         }
 
         template<typename ... TTextures>
@@ -166,6 +168,14 @@ export namespace helios::engine::factory {
             );
 
             return textureSet;
+        }
+
+        PerspectiveCamera<TRenderHandles> createPerspectiveCamera(
+            const float fovYRadians, const float aspectRatio
+        ) {
+            return cameraFactory_.createPerspectiveCamera(
+                fovYRadians, aspectRatio
+            );
         }
 
         template<typename TDrawHandle, typename TWindowHandle>

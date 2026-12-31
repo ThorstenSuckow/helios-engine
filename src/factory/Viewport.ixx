@@ -1,12 +1,17 @@
 module;
 
 #include <stdexcept>
+#include <optional>
+#include <cassert>
+#include <exception>
 
 export module helios.engine.factory:Viewport;
+
 
 import :Scene;
 import :PerspectiveCamera;
 import :OrthographicCamera;
+import :CameraFactory;
 
 import helios.ecs.entity;
 import helios.engine.rendering.common.components;
@@ -19,7 +24,6 @@ import helios.core.log;
 #define HELIOS_LOG_SCOPE "helios::engine::factory::Viewport"
 export namespace helios::engine::factory {
 
-
     /**
      * @brief Configuration handle for a viewport entity.
      *
@@ -27,108 +31,113 @@ export namespace helios::engine::factory {
     template<typename TRenderHandles>
     class Viewport {
 
+
         static inline const helios::core::log::Logger& logger_ = helios::core::log::LogManager::loggerForScope(
             HELIOS_LOG_SCOPE
         );
 
         using ViewportHandle = typename TRenderHandles::ViewportHandle;
+        using EntityWorld = helios::ecs::entity::EntityWorld;
+        using ViewportEntity = ecs::entity::Entity<ecs::entity::EntityManager<ViewportHandle>>;
 
-        using EntityManager = ecs::entity::EntityManager<ViewportHandle>;
-        using ViewportEntity = ecs::entity::Entity<EntityManager>;
 
+        ViewportHandle handle_;
 
-        using SceneBindingComponent = helios::engine::scene::components::SceneBindingComponent<TRenderHandles>;
-        using CameraBindingComponent = helios::engine::scene::components::CameraBindingComponent<TRenderHandles>;
+        EntityWorld* ecsWorld_;
 
-        using RectComponent = helios::engine::spatial::components::RectComponent;
-        using ColorComponent = helios::engine::core::components::ColorComponent;
-        using ClearComponent = helios::engine::rendering::common::components::ClearComponent;
-        using ClearFlags = helios::engine::rendering::common::types::ClearFlags;
-
-        ViewportEntity viewportEntity_;
     public:
-        explicit Viewport(ViewportEntity viewportEntity)
-        : viewportEntity_(viewportEntity) {
-            viewportEntity_.template getOrAdd<ClearComponent>(ClearFlags::Color);
+        explicit Viewport(EntityWorld& ecsWorld, ViewportHandle viewportHandle)
+        : handle_(viewportHandle), ecsWorld_(&ecsWorld) {
         }
-
 
     public:
 
-        Viewport& render(Scene<TRenderHandles>& scene) {
-            viewportEntity_.template getOrAdd<SceneBindingComponent>(scene.handle());
+        [[nodiscard]] Scene<TRenderHandles> scene() const noexcept {
 
-            auto perspectiveCameras = scene.perspectiveCameras();
-            auto orthographicCameras = scene.orthographicCameras();
+            using SceneBindingComponent = helios::engine::scene::components::SceneBindingComponent<TRenderHandles>;
+            using SceneHandle = typename TRenderHandles::SceneHandle;
 
-            if (perspectiveCameras.size() == 1 && orthographicCameras.size() == 0) {
-                logger_.info("Automatically choosing perspective camera for Viewport");
-                with(perspectiveCameras[0]);
-            } else if (orthographicCameras.size() == 1 && perspectiveCameras.size() == 0) {
-                logger_.info("Automatically choosing orthographic camera for Viewport");
-                with(orthographicCameras[0]);
-            } else if (perspectiveCameras.size() > 1 || orthographicCameras.size() > 1) {
-                logger_.warn("Scene has multiple cameras. Viewport will not automatically bind a camera.");
+            auto* sbc = entity().template get<SceneBindingComponent>();
+            if (!sbc) {
+                return Scene<TRenderHandles>(ecsWorld_, SceneHandle{});
             }
 
+            return Scene<TRenderHandles>(ecsWorld_, sbc->targetHandle());
+        }
+
+        Viewport& setScene(Scene<TRenderHandles>& scene) {
+
+            using SceneBindingComponent = helios::engine::scene::components::SceneBindingComponent<TRenderHandles>;
+
+            entity().template getOrAdd<SceneBindingComponent>(scene->handle());
             return *this;
         }
-
-        Viewport& with(PerspectiveCamera<TRenderHandles>& camera) {
-            return with<PerspectiveCamera<TRenderHandles>>(camera);
-        }
-
-        Viewport& with(OrthographicCamera<TRenderHandles>& camera) {
-            return with<OrthographicCamera<TRenderHandles>>(camera);
-        }
-
-        template<typename TCamera>
-        Viewport& with(TCamera& camera) {
-            auto* viewportToSceneCmp = viewportEntity_.template get<SceneBindingComponent>();
-            if (!viewportToSceneCmp) {
-                throw std::runtime_error("No scene specified for viewport. Call render(scene) before adding a camera.");
-            }
-            auto sceneHandle = viewportToSceneCmp->targetHandle();
-
-            auto* cameraToSceneCmp = camera.entity().template get<SceneBindingComponent>();
-            if (!cameraToSceneCmp) {
-                camera.entity().template add<SceneBindingComponent>(sceneHandle);
-            } else if (cameraToSceneCmp && cameraToSceneCmp->targetHandle() != sceneHandle) {
-                throw std::runtime_error("Camera is already bound to a different scene.");
-            }
-
-            auto& cameraBinding = viewportEntity_.template getOrAdd<CameraBindingComponent>();
-            cameraBinding.setTargetHandle(camera.handle());
-            return *this;
-        }
-
 
         Viewport& setRect(helios::math::vec4f rect) noexcept {
-            auto& rectComp = viewportEntity_.template getOrAdd<RectComponent>();
-            viewportEntity_.track(&rectComp)->setValue(rect);
+
+            using RectComponent = helios::engine::spatial::components::RectComponent;
+
+            auto& rectComp = entity().template getOrAdd<RectComponent>();
+            entity().track(&rectComp)->setValue(rect);
 
             return *this;
         }
 
-        Viewport& setClearFlags(ClearFlags flags) noexcept {
-            auto& clearComp = viewportEntity_.template getOrAdd<ClearComponent>();
-            viewportEntity_.track(&clearComp)->flags = flags;
+        [[nodiscard]] const rendering::common::types::ClearFlags* clearFlags() const noexcept {
+            using ClearComponent = helios::engine::rendering::common::components::ClearComponent;
+            using ClearFlags = helios::engine::rendering::common::types::ClearFlags;
+
+            auto* cbc = entity().template get<ClearComponent>();
+
+            return cbc ? &cbc->flags : nullptr;
+        }
+
+        [[nodiscard]] const helios::math::vec4f* backgroundColor() const noexcept {
+            using ColorComponent = helios::engine::core::components::ColorComponent;
+            using Colors = helios::rendering::Colors;
+
+            auto* cc = entity().template get<ColorComponent>();
+
+            return cc ? &cc->value() : nullptr;
+        }
+
+        Viewport& setClearFlags(helios::engine::rendering::common::types::ClearFlags flags) noexcept {
+
+            using ClearComponent = helios::engine::rendering::common::components::ClearComponent;
+            using ClearFlags = helios::engine::rendering::common::types::ClearFlags;
+
+            auto viewport = entity();
+
+            auto& clearComp = viewport.template getOrAdd<ClearComponent>();
+            viewport.track(&clearComp)->flags = flags;
+
             return *this;
         }
 
         Viewport& setBackgroundColor(helios::math::vec4f color) noexcept {
-            auto& colorComp = viewportEntity_.template getOrAdd<ColorComponent>();
-            viewportEntity_.track(&colorComp)->setValue(color);
+            using ColorComponent = helios::engine::core::components::ColorComponent;
+
+            auto viewport = entity();
+            auto& colorComp = viewport.template getOrAdd<ColorComponent>();
+            viewport.track(&colorComp)->setValue(color);
 
             return *this;
         }
 
-        ViewportEntity entity() const noexcept {
-            return viewportEntity_;
+        [[nodiscard]] ViewportEntity entity() const noexcept {
+            auto viewport = ecsWorld_->find(handle_);
+
+            assert(viewport && "Viewport entity not found in EntityWorld.");
+
+            return viewport.value();
         }
 
-        ViewportHandle handle() const noexcept {
-            return viewportEntity_.handle();
+        [[nodiscard]] ViewportHandle handle() const noexcept {
+            return handle_;
+        }
+
+        [[nodiscard]] explicit operator bool() const noexcept {
+            return handle_.isValid();
         }
 
     };

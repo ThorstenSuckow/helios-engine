@@ -13,21 +13,32 @@ export namespace helios::engine::factory {
 
         using EntityManager = ecs::entity::EntityManager<CameraHandle>;
         using CameraEntity = ecs::entity::Entity<EntityManager>;
+        using EntityWorld = ecs::entity::EntityWorld;
 
-        CameraEntity cameraEntity_;
+        CameraHandle handle_;
+
+        EntityWorld* ecsWorld_;
 
     public:
 
-        explicit OrthographicCamera(CameraEntity cameraEntity)
-        : cameraEntity_(cameraEntity) {
+        explicit OrthographicCamera(EntityWorld& ecsWorld, CameraHandle handle)
+        : ecsWorld_(&ecsWorld), handle_(handle) {
         }
 
-        CameraEntity entity() const noexcept {
-            return cameraEntity_;
+        [[nodiscard]] CameraEntity entity() const noexcept {
+            auto camera = ecsWorld_->find(handle_);
+
+            assert(camera && "Camera entity not found in EntityWorld.");
+
+            return camera.value();
         }
 
-        CameraHandle handle() const noexcept {
-            return cameraEntity_.handle();
+        [[nodiscard]] CameraHandle handle() const noexcept {
+            return handle_;
+        }
+
+        [[nodiscard]] explicit operator bool() const noexcept {
+            return handle_.isValid();
         }
 
     };

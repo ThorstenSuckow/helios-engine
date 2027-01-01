@@ -13,6 +13,10 @@ import helios.math;
 export namespace helios::engine::factory {
 
     template<typename TRenderHandles>
+    class Scene;
+
+
+    template<typename TRenderHandles>
     class PerspectiveCamera {
 
         using CameraHandle = typename TRenderHandles::CameraHandle;
@@ -20,54 +24,49 @@ export namespace helios::engine::factory {
         using EntityManager = ecs::entity::EntityManager<CameraHandle>;
         using CameraEntity = ecs::entity::Entity<EntityManager>;
 
+        using SceneBindingComponent = helios::engine::scene::components::SceneBindingComponent<TRenderHandles>;
+
         using EntityWorld = ecs::entity::EntityWorld;
 
-        EntityWorld *ecsWorld_;
+        using Scene = Scene<TRenderHandles>;
 
         CameraHandle handle_;
+        CameraEntity entity_;
 
     public:
 
-        explicit PerspectiveCamera(EntityWorld& entityWorld_, CameraHandle cameraHandle)
-        : ecsWorld_(&entityWorld_), handle_(cameraHandle) {
-
-            auto cameraEntity = entity();
-
-            cameraEntity.template add<helios::engine::scene::components::ProjectionMatrixComponent>();
-            cameraEntity.template add<helios::engine::scene::components::ViewMatrixComponent>();
-            cameraEntity.template add<helios::engine::spatial::components::YawPitchRollComponent>();
-            cameraEntity.template add<helios::engine::spatial::components::Rotation3DComponent<helios::engine::core::types::Local>>();
-            cameraEntity.template add<helios::engine::spatial::components::TransformComponent<helios::engine::core::types::World>>(1.0F);
+        explicit PerspectiveCamera(CameraEntity cameraEntity)
+        : entity_(cameraEntity), handle_(cameraEntity.handle()) {
         }
 
         template<typename TType>
         PerspectiveCamera& setPosition(helios::math::vec3f position) {
-            auto cameraEntity = entity();
-            auto& posComp = cameraEntity.template getOrAdd<helios::engine::spatial::components::Position3DComponent<TType>>();
-            cameraEntity.track(&posComp)->setValue(position);
+            auto& posComp = entity_.template getOrAdd<helios::engine::spatial::components::Position3DComponent<TType>>();
+            entity_.track(&posComp)->setValue(position);
             return *this;
         }
 
+        PerspectiveCamera& inScene(Scene scene) {
+            auto& sceneBinding = entity_.template getOrAdd<SceneBindingComponent>();
+            entity_.track(&sceneBinding)->setTargetHandle(scene.handle());
+            return *this;
+        }
+
+
         PerspectiveCamera& setFovY(float fovYRadians) {
-            auto cameraEntity = entity();
-            auto& comp = cameraEntity.template getOrAdd<helios::engine::scene::components::PerspectiveCameraComponent>();
-            cameraEntity.track(&comp)->setFovY(fovYRadians);
+            auto& comp = entity_.template getOrAdd<helios::engine::scene::components::PerspectiveCameraComponent>();
+            entity_.track(&comp)->setFovY(fovYRadians);
             return *this;
         }
 
         PerspectiveCamera& setAspectRatio(float aspectRatio) {
-            auto cameraEntity = entity();
-            auto& comp = cameraEntity.template getOrAdd<helios::engine::scene::components::PerspectiveCameraComponent>();
-            cameraEntity.track(&comp)->setAspectRatio(aspectRatio);
+            auto& comp = entity_.template getOrAdd<helios::engine::scene::components::PerspectiveCameraComponent>();
+            entity_.track(&comp)->setAspectRatio(aspectRatio);
             return *this;
         }
 
         [[nodiscard]] CameraEntity entity() const noexcept {
-            auto camera = ecsWorld_->find(handle_);
-
-            assert(camera && "Camera entity not found in EntityWorld.");
-
-            return camera.value();
+            return entity_;
         }
 
         [[nodiscard]] CameraHandle handle() const noexcept {

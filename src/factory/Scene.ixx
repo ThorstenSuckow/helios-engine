@@ -8,10 +8,9 @@ export module helios.engine.factory:Scene;
 import :PerspectiveCamera;
 import :OrthographicCamera;
 
-import :CameraFactory;
+import :CameraBuilder;
 
-import helios.ecs.entity;
-import helios.ecs.entity.EntityWorld;
+import helios.ecs;
 
 import helios.engine.scene.components;
 
@@ -29,59 +28,50 @@ export namespace helios::engine::factory {
         using CameraEntityManager = ecs::entity::EntityManager<CameraHandle>;
         using CameraEntity = ecs::entity::Entity<CameraEntityManager>;
 
+        using PerspectiveCamera = PerspectiveCamera<TRenderHandles>;
+        using OrthographicCamera = OrthographicCamera<TRenderHandles>;
+
         using SceneBindingComponent = engine::scene::components::SceneBindingComponent<TRenderHandles>;
         using SceneMemberComponent = engine::scene::components::SceneMemberComponent<TRenderHandles>;
 
+        SceneHandle handle_;
+        SceneEntity entity_;
 
-        SceneEntity sceneEntity_;
-
-        // lives as long as the EntityWorld; factories are created on demand
-        helios::ecs::entity::EntityWorld& ecsWorld_;
-
-        std::vector<PerspectiveCamera<TRenderHandles>> perspectiveCameras_;
-        std::vector<OrthographicCamera<TRenderHandles>> orthographicCameras_;
-
+        CameraEntityManager* cameraEntityManager_;
 
     public:
 
-        explicit Scene(helios::ecs::entity::EntityWorld& ecsWorld, SceneEntity sceneEntity)
-        : sceneEntity_(sceneEntity), ecsWorld_(ecsWorld) {}
+
+        explicit Scene(SceneEntity sceneEntity)
+        : entity_(sceneEntity), handle_(sceneEntity.handle()){}
 
 
-        PerspectiveCamera<TRenderHandles>& addPerspectiveCamera(const float fovYRadians, const float aspectRatio) {
-            auto camera = CameraFactory<TRenderHandles>(ecsWorld_).createPerspectiveCamera(fovYRadians, aspectRatio);
-            perspectiveCameras_.push_back(camera);
-            camera.entity().template add<SceneBindingComponent>(sceneEntity_.handle());
-            return perspectiveCameras_.back();
+        Scene& addPerspectiveCamera(PerspectiveCamera perspectiveCamera) {
+            perspectiveCamera.setScene(*this);
+            return *this;
         }
 
-        OrthographicCamera<TRenderHandles>& addOrthographicCamera() {
-            auto camera = CameraFactory<TRenderHandles>(ecsWorld_).createOrthographicCamera();
-            orthographicCameras_.push_back(camera);
-            camera.entity().template add<SceneBindingComponent>(sceneEntity_.handle());
-            return orthographicCameras_.back();
+        Scene& addOrthographicCamera(OrthographicCamera orthographicCamera) {
+            orthographicCamera.inScene(*this);
+            return *this;
         }
 
         template<typename THandle>
         Scene& addEntity(ecs::entity::Entity<ecs::entity::EntityManager<THandle>>& entity) {
-            entity.template getOrAdd<SceneMemberComponent>(sceneEntity_.handle());
+            entity.template getOrAdd<SceneMemberComponent>(handle_);
             return *this;
         }
 
-        SceneEntity entity() const noexcept {
-            return sceneEntity_;
+        [[nodiscard]] SceneEntity entity() const noexcept {
+            return entity_;
         }
 
-        SceneHandle handle() const noexcept {
-            return sceneEntity_.handle();
+        [[nodiscard]] SceneHandle handle() const noexcept {
+            return handle_;
         }
 
-        [[nodiscard]] std::span<const PerspectiveCamera<TRenderHandles>> perspectiveCameras() const noexcept {
-            return perspectiveCameras_;
-        }
-
-        [[nodiscard]] std::span<const OrthographicCamera<TRenderHandles>> orthographicCameras() const noexcept {
-            return orthographicCameras_;
+        [[nodiscard]] explicit operator bool() const noexcept {
+            return handle_.isValid();
         }
 
     };

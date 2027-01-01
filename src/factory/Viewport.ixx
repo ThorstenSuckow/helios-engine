@@ -36,33 +36,34 @@ export namespace helios::engine::factory {
             HELIOS_LOG_SCOPE
         );
 
+        using SceneHandle = typename TRenderHandles::SceneHandle;
         using ViewportHandle = typename TRenderHandles::ViewportHandle;
         using EntityWorld = helios::ecs::entity::EntityWorld;
         using ViewportEntity = ecs::entity::Entity<ecs::entity::EntityManager<ViewportHandle>>;
 
 
         ViewportHandle handle_;
+        ViewportEntity entity_;
 
-        EntityWorld* ecsWorld_;
 
     public:
-        explicit Viewport(EntityWorld& ecsWorld, ViewportHandle viewportHandle)
-        : handle_(viewportHandle), ecsWorld_(&ecsWorld) {
+        explicit Viewport(ViewportEntity viewportEntity)
+        : entity_(viewportEntity), handle_(viewportEntity.handle()) {
         }
 
     public:
 
-        [[nodiscard]] Scene<TRenderHandles> scene() const noexcept {
+        [[nodiscard]] SceneHandle* sceneHandle() const noexcept {
 
             using SceneBindingComponent = helios::engine::scene::components::SceneBindingComponent<TRenderHandles>;
             using SceneHandle = typename TRenderHandles::SceneHandle;
 
             auto* sbc = entity().template get<SceneBindingComponent>();
             if (!sbc) {
-                return Scene<TRenderHandles>(ecsWorld_, SceneHandle{});
+                return nullptr;
             }
 
-            return Scene<TRenderHandles>(ecsWorld_, sbc->targetHandle());
+            return &sbc->targetHandle();
         }
 
         Viewport& setScene(Scene<TRenderHandles>& scene) {
@@ -125,11 +126,7 @@ export namespace helios::engine::factory {
         }
 
         [[nodiscard]] ViewportEntity entity() const noexcept {
-            auto viewport = ecsWorld_->find(handle_);
-
-            assert(viewport && "Viewport entity not found in EntityWorld.");
-
-            return viewport.value();
+            return entity_;
         }
 
         [[nodiscard]] ViewportHandle handle() const noexcept {

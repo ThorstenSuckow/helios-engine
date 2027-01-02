@@ -34,13 +34,19 @@ export namespace helios::engine::factory {
         using SceneBindingComponent = engine::scene::components::SceneBindingComponent<TRenderHandles>;
         using SceneMemberComponent = engine::scene::components::SceneMemberComponent<TRenderHandles>;
 
-        SceneHandle handle_;
         SceneEntity entity_;
+        SceneHandle handle_;
 
         CameraEntityManager* cameraEntityManager_;
 
     public:
 
+        static Scene init(SceneEntity sceneEntity) {
+            sceneEntity.setActive(true);
+            return Scene(sceneEntity);
+        }
+
+        Scene () : Scene(SceneEntity{}) {}
 
         explicit Scene(SceneEntity sceneEntity)
         : entity_(sceneEntity), handle_(sceneEntity.handle()){}

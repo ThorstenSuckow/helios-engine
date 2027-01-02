@@ -13,10 +13,6 @@ import helios.math;
 export namespace helios::engine::factory {
 
     template<typename TRenderHandles>
-    class Scene;
-
-
-    template<typename TRenderHandles>
     class PerspectiveCamera {
 
         using CameraHandle = typename TRenderHandles::CameraHandle;
@@ -24,11 +20,7 @@ export namespace helios::engine::factory {
         using EntityManager = ecs::entity::EntityManager<CameraHandle>;
         using CameraEntity = ecs::entity::Entity<EntityManager>;
 
-        using SceneBindingComponent = helios::engine::scene::components::SceneBindingComponent<TRenderHandles>;
-
         using EntityWorld = ecs::entity::EntityWorld;
-
-        using Scene = Scene<TRenderHandles>;
 
         CameraHandle handle_;
         CameraEntity entity_;
@@ -56,13 +48,6 @@ export namespace helios::engine::factory {
             entity_.track(&posComp)->setValue(position);
             return *this;
         }
-
-        PerspectiveCamera& setScene(Scene scene) {
-            auto& sceneBinding = entity_.template getOrAdd<SceneBindingComponent>();
-            entity_.track(&sceneBinding)->setTargetHandle(scene.handle());
-            return *this;
-        }
-
 
         PerspectiveCamera& setFovY(float fovYRadians) {
             auto& comp = entity_.template getOrAdd<helios::engine::scene::components::PerspectiveCameraComponent>();

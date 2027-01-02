@@ -11,7 +11,7 @@ export module helios.engine.factory:Viewport;
 import :Scene;
 import :PerspectiveCamera;
 import :OrthographicCamera;
-import :CameraFactory;
+import :CameraBuilder;
 
 import helios.ecs.entity;
 import helios.engine.rendering.common.components;
@@ -47,11 +47,23 @@ export namespace helios::engine::factory {
 
 
     public:
+
+        static Viewport init(ViewportEntity viewportEntity) {
+            viewportEntity.setActive(true);
+            auto viewport = Viewport(viewportEntity);
+
+            viewport.setRect({0.0F, 0.0F, 1.0F, 1.0F});
+            return viewport;
+        }
+
+        Viewport() {
+            entity_ = ViewportEntity();
+            handle_ = entity_.handle();
+        };
+
         explicit Viewport(ViewportEntity viewportEntity)
         : entity_(viewportEntity), handle_(viewportEntity.handle()) {
         }
-
-    public:
 
         [[nodiscard]] SceneHandle* sceneHandle() const noexcept {
 

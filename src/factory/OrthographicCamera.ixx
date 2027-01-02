@@ -8,9 +8,6 @@ import helios.engine.scene;
 export namespace helios::engine::factory {
 
     template<typename TRenderHandles>
-    class Scene;
-
-    template<typename TRenderHandles>
     class OrthographicCamera {
 
         using CameraHandle = typename TRenderHandles::CameraHandle;
@@ -21,7 +18,7 @@ export namespace helios::engine::factory {
         using CameraEntity = ecs::entity::Entity<EntityManager>;
         using EntityWorld = ecs::entity::EntityWorld;
 
-        using Scene = Scene<TRenderHandles>;
+
 
         CameraHandle handle_;
 
@@ -44,13 +41,6 @@ export namespace helios::engine::factory {
         explicit OrthographicCamera(CameraEntity entity)
         : entity_(entity), handle_(entity.handle()) {
         }
-
-        OrthographicCamera& setScene(Scene scene) {
-            auto& sceneBinding = entity_.template getOrAdd<SceneBindingComponent>();
-            entity_.track(&sceneBinding)->setTargetHandle(scene.handle());
-            return *this;
-        }
-
 
         [[nodiscard]] CameraEntity entity() const noexcept {
             return entity_;

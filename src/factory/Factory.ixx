@@ -34,7 +34,8 @@ import :MaterialFactory;
 import :RenderPassFactory;
 import :RenderPass;
 import :Viewport;
-import :ViewportFactory;
+import :ViewportBuilder;
+import :CameraBuilder;
 import :InstanceBufferLayoutFactory;
 
 export namespace helios::engine::factory {
@@ -70,8 +71,7 @@ export namespace helios::engine::factory {
         TextureFactory<TRenderHandles> textureFactory_;
         InstanceBufferLayoutFactory<TRenderHandles> instanceBufferLayoutFactory_;
         RenderPassFactory<TRenderHandles> renderPassFactory_;
-        ViewportFactory<TRenderHandles> viewportFactory_;
-        CameraFactory<TRenderHandles> cameraFactory_;
+        CameraBuilder<TRenderHandles> cameraBuilder_;
 
     public:
 
@@ -91,9 +91,7 @@ export namespace helios::engine::factory {
         materialFactory_(ecsWorld),
         textureFactory_(ecsWorld),
         instanceBufferLayoutFactory_(ecsWorld),
-        renderPassFactory_(ecsWorld),
-        viewportFactory_(ecsWorld),
-        cameraFactory_(ecsWorld)
+        renderPassFactory_(ecsWorld)
         {}
 
         template<typename TWindowHandle>
@@ -122,8 +120,20 @@ export namespace helios::engine::factory {
             );
         }
 
-        Viewport createViewport(const helios::math::vec4f rect = {0.0f, 0.0f, 1.0f, 1.0f}) {
-            return ViewportFactory<TRenderHandles>(ecsWorld_).createViewport(rect);
+        ViewportBuilder<TRenderHandles> buildViewport(Viewport& viewport)  {
+            auto viewportBuilder = ViewportBuilder<TRenderHandles>(ecsWorld_, viewport);
+            return viewportBuilder;
+        }
+
+        ViewportBuilder<TRenderHandles> buildViewport(
+            const helios::math::vec4f rect = {0.0f, 0.0f, 1.0f, 1.0f}
+        )  {
+            using ViewportHandle = typename TRenderHandles::ViewportHandle;
+
+            auto viewportBuilder = ViewportBuilder<TRenderHandles>(ecsWorld_)
+                .setRect(rect);
+
+            return viewportBuilder;
         }
 
         Scene<TRenderHandles> createScene() {
@@ -170,12 +180,20 @@ export namespace helios::engine::factory {
             return textureSet;
         }
 
-        PerspectiveCamera<TRenderHandles> createPerspectiveCamera(
-            const float fovYRadians, const float aspectRatio
-        ) {
-            return cameraFactory_.createPerspectiveCamera(
-                fovYRadians, aspectRatio
-            );
+        CameraBuilder<PerspectiveCamera<TRenderHandles>, TRenderHandles> buildCamera(const float fovYRadians, const float aspectRatio) {
+            return CameraBuilder<PerspectiveCamera<TRenderHandles>, TRenderHandles>(ecsWorld_)
+                .setPerspective(fovYRadians, aspectRatio);
+        }
+
+        template<template <typename> typename TCameraType>
+        CameraBuilder<TCameraType<TRenderHandles>, TRenderHandles> buildCamera(const float fovYRadians, const float aspectRatio)
+        requires std::is_same_v<TCameraType<TRenderHandles>, PerspectiveCamera<TRenderHandles>> {
+            return CameraBuilder<TCameraType<TRenderHandles>, TRenderHandles>(ecsWorld_).setPerspective(fovYRadians, aspectRatio);
+        }
+
+        template<template <typename> typename TCameraType>
+        CameraBuilder<TCameraType<TRenderHandles>, TRenderHandles> buildCamera() {
+            return CameraBuilder<TCameraType<TRenderHandles>, TRenderHandles>(ecsWorld_);
         }
 
         template<typename TDrawHandle, typename TWindowHandle>
@@ -184,9 +202,9 @@ export namespace helios::engine::factory {
             TextureSet<TRenderHandles>&& textureSet, helios::math::vec4f viewportRect = {0.0F, 0.0F, 1.0F, 1.0F}) {
 
             auto scene = createScene();
-            auto camera = scene.addOrthographicCamera();
+            auto camera = buildCamera<OrthographicCamera>().done().inScene();
 
-            auto viewport = createViewport(viewportRect)
+            auto viewport = buildViewport(viewportRect)
                 .setBackgroundColor(helios::rendering::Colors::Black)
                 .render(scene)
                 .with(camera);

@@ -35,6 +35,17 @@ export namespace helios::engine::factory {
 
     public:
 
+        static PerspectiveCamera init(CameraEntity entity) {
+            entity.template add<helios::engine::scene::components::ProjectionMatrixComponent>();
+            entity.template add<helios::engine::scene::components::ViewMatrixComponent>();
+            entity.template add<helios::engine::spatial::components::YawPitchRollComponent>();
+            entity.template add<helios::engine::spatial::components::Rotation3DComponent<helios::engine::core::types::Local>>();
+            entity.template add<helios::engine::spatial::components::TransformComponent<helios::engine::core::types::World>>(1.0F);
+            entity.template add<helios::engine::scene::components::PerspectiveCameraComponent>();
+
+            return PerspectiveCamera(entity);
+        }
+
         explicit PerspectiveCamera(CameraEntity cameraEntity)
         : entity_(cameraEntity), handle_(cameraEntity.handle()) {
         }
@@ -46,7 +57,7 @@ export namespace helios::engine::factory {
             return *this;
         }
 
-        PerspectiveCamera& inScene(Scene scene) {
+        PerspectiveCamera& setScene(Scene scene) {
             auto& sceneBinding = entity_.template getOrAdd<SceneBindingComponent>();
             entity_.track(&sceneBinding)->setTargetHandle(scene.handle());
             return *this;

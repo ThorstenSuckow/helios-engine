@@ -29,6 +29,18 @@ export namespace helios::engine::factory {
 
     public:
 
+        static OrthographicCamera init(CameraHandle handle) {
+            entity.template add<helios::engine::scene::components::ProjectionMatrixComponent>();
+            entity.template add<helios::engine::scene::components::ViewMatrixComponent>();
+            entity.template add<helios::engine::spatial::components::YawPitchRollComponent>();
+            entity.template add<helios::engine::spatial::components::Rotation3DComponent<helios::engine::core::types::Local>>();
+            entity.template add<helios::engine::spatial::components::TransformComponent<helios::engine::core::types::World>>(1.0F);
+            entity.template add<helios::rendering::OrthographicCameraComponent>();
+
+            return OrthographicCamera{CameraEntity{handle}};
+        }
+
+
         explicit OrthographicCamera(CameraEntity entity)
         : entity_(entity), handle_(entity.handle()) {
         }
